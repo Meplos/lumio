@@ -37,10 +37,13 @@ public sealed class LocalizerTests : IDisposable
     {
         var de = ReadStrings("de");
         var en = ReadStrings("en");
+        var fr = ReadStrings("fr");
 
         Assert.True(de.Count > 300, $"only {de.Count} German texts");
         Assert.Empty(de.Keys.Except(en.Keys));
         Assert.Empty(en.Keys.Except(de.Keys));
+        Assert.Empty(fr.Keys.Except(en.Keys));
+        Assert.Empty(en.Keys.Except(fr.Keys));
     }
 
     [Fact]
@@ -48,11 +51,14 @@ public sealed class LocalizerTests : IDisposable
     {
         var de = ReadStrings("de");
         var en = ReadStrings("en");
+        var fr = ReadStrings("fr");
         foreach (var (key, german) in de)
         {
             var placeholders = System.Text.RegularExpressions.Regex.Matches(german, @"\{\d+[^}]*\}").Select(m => m.Value).Order();
             var english = System.Text.RegularExpressions.Regex.Matches(en[key], @"\{\d+[^}]*\}").Select(m => m.Value).Order();
             Assert.True(placeholders.SequenceEqual(english), $"{key}: placeholders differ between de and en");
+            var french = System.Text.RegularExpressions.Regex.Matches(fr[key], @"\{\d+[^}]*\}").Select(m => m.Value).Order();
+            Assert.True(french.SequenceEqual(english), $"{key}: placeholders differ between fr and en");
         }
     }
 
@@ -86,18 +92,18 @@ public sealed class LocalizerTests : IDisposable
     public void CustomLanguage_IsImportedAndFallsBackToEnglish()
     {
         var json = """
-            { "language": { "code": "fr", "name": "Français" },
+            { "language": { "code": "es", "name": "Español" },
               "strings": { "Common.Cancel": "Annuler", "Capture.PhotoOf": "Photo {0} sur {1}" } }
             """;
 
         var language = Localizer.Instance.Import(new MemoryStream(Encoding.UTF8.GetBytes(json)));
 
-        Assert.Equal("fr", language.Code);
+        Assert.Equal("es", language.Code);
         Assert.False(language.IsBuiltIn);
-        Assert.True(File.Exists(Path.Combine(_folder, "fr.json")));
-        Assert.Contains(Localizer.Instance.Languages, l => l.Code == "fr" && l.Name == "Français");
+        Assert.True(File.Exists(Path.Combine(_folder, "es.json")));
+        Assert.Contains(Localizer.Instance.Languages, l => l.Code == "es" && l.Name == "Español");
 
-        Localizer.Instance.Apply("fr");
+        Localizer.Instance.Apply("es");
         Assert.Equal("Annuler", L.T("Common.Cancel"));
         Assert.Equal("Photo 1 sur 3", L.F("Capture.PhotoOf", 1, 3));
         Assert.Equal("Save & apply", L.T("Admin.Save")); // not translated: English

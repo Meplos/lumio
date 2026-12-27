@@ -242,11 +242,10 @@ public partial class MainView : UserControl
         }
 
         // Start button
-        StartCaptureButton.Height = portrait ? 84 : 100;
-        StartCaptureButton.Padding = portrait ? new Thickness(32, 0) : new Thickness(50, 0);
-        StartButtonIcon.FontSize = portrait ? 32 : 40;
-        StartButtonLabel.FontSize = portrait ? 26 : 32;
-        StopRecordingLabel.FontSize = portrait ? 20 : 24;
+        StartCaptureButton.Height = portrait ? 64 : 72;
+        StartCaptureButton.Padding = portrait ? new Thickness(32, 0) : new Thickness(48, 0);
+        StartButtonLabel.FontSize = portrait ? 20 : 24;
+        StopRecordingLabel.FontSize = portrait ? 17 : 20;
 
         // Review bar: one row in landscape; status on top and both buttons side by side below in portrait
         ReviewActionsGrid.ColumnDefinitions.Clear();
@@ -1447,6 +1446,25 @@ public partial class MainView : UserControl
                 return;
             }
         }
+
+        void StyleModeButton(Button button, bool selected)
+        {
+            button.BorderBrush = selected
+                ? (IBrush)this.FindResource("AccentBrush")!
+                : (IBrush)this.FindResource("BorderBrush")!;
+            button.Foreground = selected
+                ? (IBrush)this.FindResource("AccentOrangeBrush")!
+                : (IBrush)this.FindResource("TextSecondaryBrush")!;
+            button.Background = selected
+                ? new SolidColorBrush(Color.FromArgb(0x22, 0xC2, 0xA5, 0x66))
+                : Brushes.Transparent;
+        }
+        StyleModeButton(ModeSingleButton, _activeMode == BoothMode.SinglePhoto);
+        StyleModeButton(ModeQuadButton, _activeMode == BoothMode.CollageQuad);
+        StyleModeButton(ModeStripButton, _activeMode == BoothMode.CollageStrip);
+        StyleModeButton(ModeGifButton, _activeMode == BoothMode.Gif);
+        StyleModeButton(ModeBoomerangButton, _activeMode == BoothMode.Boomerang);
+        StyleModeButton(ModeVideoButton, _activeMode == BoothMode.VideoMessage);
 
         StartButtonLabel.Text = _activeMode switch
         {
