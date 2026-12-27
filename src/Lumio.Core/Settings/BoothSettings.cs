@@ -34,6 +34,10 @@ public sealed class BoothSettings
     public const int MaxMultiShotPause = 10;
     public const int MinVideoDuration = 5;
     public const int MaxVideoDuration = 120;
+    public const int MinPrintCopies = 1;
+    public const int MaxPrintCopies = 10;
+    public const int DefaultPrintQuota = 100;
+    public static readonly IReadOnlyList<int> PrintQuotaOptions = [100, 200, 300, 400];
 
     public string EventName { get; set; } = Lumio.Core.Localization.L.T("Settings.DefaultEventName");
 
@@ -113,13 +117,30 @@ public sealed class BoothSettings
     /// <summary>Print edge to edge on the 100x148 mm card (minimal crop) instead of fitting the picture with a white border.</summary>
     public bool BorderlessPrint { get; set; } = true;
     public string? SelectedPrinter { get; set; }
+    /// <summary>Maximum number of copies a guest may order after one capture.</summary>
     public int MaxPrintCopiesPerSession { get; set; } = 2;
 
     /// <summary>Maximum recording time for a video message in seconds.</summary>
     public int VideoMessageDurationSeconds { get; set; } = 20;
 
     /// <summary>Whether guests can choose the Video Message mode on the start screen.</summary>
-    public bool EnableVideoMessages { get; set; } = true;
+    public bool EnableVideoMessages { get; set; } = false;
+
+    /// <summary>Guest modes shown on the start screen; all can be toggled in the admin menu.</summary>
+    public bool EnableSinglePhoto { get; set; } = true;
+    public bool EnableDoubleStrip { get; set; } = true;
+    public bool EnableQuad { get; set; } = false;
+    public bool EnableGif { get; set; } = false;
+    public bool EnableBoomerang { get; set; } = false;
+
+    /// <summary>Whether guests can open the event gallery (photos are always saved locally).</summary>
+    public bool EnableGallery { get; set; } = false;
+
+    /// <summary>Global print quota; the counter itself lives in <see cref="Lumio.Core.Storage.PrintQuotaService"/>.</summary>
+    public bool PrintQuotaEnabled { get; set; } = false;
+
+    /// <summary>Total sheets allowed when the quota is enabled: one of 100, 200, 300 or 400.</summary>
+    public int PrintQuotaLimit { get; set; } = DefaultPrintQuota;
 
     /// <summary>Whether to embed the Lumio logo in a corner of captured photos.</summary>
     public bool EmbedLogoOnPhotos { get; set; } = true;
@@ -181,9 +202,40 @@ public sealed class BoothSettings
         else
             DigiCamControlUrl = DigiCamControlUrl.Trim().TrimEnd('/');
 
-        MaxPrintCopiesPerSession = Math.Clamp(MaxPrintCopiesPerSession, 1, 10);
+        MaxPrintCopiesPerSession = Math.Clamp(MaxPrintCopiesPerSession, MinPrintCopies, MaxPrintCopies);
+        if (!PrintQuotaOptions.Contains(PrintQuotaLimit))
+            PrintQuotaLimit = PrintQuotaOptions.OrderBy(option => Math.Abs(option - PrintQuotaLimit)).First();
         CameraControl.Normalize();
     }
+
+    /// <summary>Whether the guest mode is switched on in the admin settings.</summary>
+    public bool IsModeEnabled(Lumio.Core.Session.BoothMode mode) => mode switch
+    {
+        Lumio.Core.Session.BoothMode.SinglePhoto => EnableSinglePhoto,
+        Lumio.Core.Session.BoothMode.CollageStrip => EnableDoubleStrip,
+        Lumio.Core.Session.BoothMode.CollageQuad => EnableQuad,
+        Lumio.Core.Session.BoothMode.Gif => EnableGif,
+        Lumio.Core.Session.BoothMode.Boomerang => EnableBoomerang,
+        Lumio.Core.Session.BoothMode.VideoMessage => EnableVideoMessages,
+        _ => false,
+    };
+
+    public void SetModeEnabled(Lumio.Core.Session.BoothMode mode, bool enabled)
+    {
+        switch (mode)
+        {
+            case Lumio.Core.Session.BoothMode.SinglePhoto: EnableSinglePhoto = enabled; break;
+            case Lumio.Core.Session.BoothMode.CollageStrip: EnableDoubleStrip = enabled; break;
+            case Lumio.Core.Session.BoothMode.CollageQuad: EnableQuad = enabled; break;
+            case Lumio.Core.Session.BoothMode.Gif: EnableGif = enabled; break;
+            case Lumio.Core.Session.BoothMode.Boomerang: EnableBoomerang = enabled; break;
+            case Lumio.Core.Session.BoothMode.VideoMessage: EnableVideoMessages = enabled; break;
+        }
+    }
+
+    /// <summary>True when the global print quota is active and no sheet is left.</summary>
+    public bool IsPrintQuotaReached(int printedSheets) =>
+        PrintQuotaEnabled && printedSheets >= PrintQuotaLimit;
 }
 
 /// <summary>

@@ -79,8 +79,6 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="10" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="10" />
-                                            <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
 
                                         <Button Grid.Column="0" Style="{StaticResource TouchGlassButton}" Click="OnOpenFolderClick">
@@ -90,14 +88,7 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Button Grid.Column="2" Style="{StaticResource TouchGlassButton}" Click="OnAboutClick">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="ℹ️ " FontSize="16" />
-                                                <TextBlock Text="{l:Tr Admin.AboutLicense}" FontSize="14" FontWeight="SemiBold" />
-                                            </StackPanel>
-                                        </Button>
-
-                                        <Button Grid.Column="4" Style="{StaticResource TouchGlassButton}" BorderBrush="{StaticResource DangerBrush}" Click="OnExitAppClick">
+                                        <Button Grid.Column="2" Style="{StaticResource TouchGlassButton}" BorderBrush="{StaticResource DangerBrush}" Click="OnExitAppClick">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="🚪 " FontSize="16" />
                                                 <TextBlock Text="{l:Tr Admin.ToDesktop}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" />
@@ -255,7 +246,7 @@
                                     <ComboBox x:Name="BeautyFilterComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,14" />
 
                                     <!-- Test Photo Action -->
-                                    <Border Background="#12121E" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12">
+                                    <Border Background="#12100C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -285,7 +276,7 @@
                                     <TextBlock Text="{l:Tr Admin.DslrEngineHint}" Style="{StaticResource Caption}" Margin="0,0,0,12" />
 
                                     <!-- Status Box -->
-                                    <Border Background="#1A1A28" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1.5" CornerRadius="12" Padding="14,10">
+                                    <Border Background="#1C1914" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1.5" CornerRadius="12" Padding="14,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -364,7 +355,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-6,0" Padding="0,0,6,0">
                         <StackPanel>
 
-                            <!-- Templates -->
+                            <!-- Templates & PNG upload -->
                             <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="{l:Tr Admin.Templates}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
@@ -372,12 +363,45 @@
                                     <TextBlock Text="{l:Tr Admin.DefaultTemplate}" Style="{StaticResource FieldLabel}" />
                                     <ComboBox x:Name="TemplateSelectionComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" />
 
-                                    <Button Style="{StaticResource TouchGlassButton}" HorizontalAlignment="Left" Click="OnOpenTemplatesFolderClick">
+                                    <Button Style="{StaticResource TouchGlassButton}" HorizontalAlignment="Left" Margin="0,0,0,12" Click="OnOpenTemplatesFolderClick">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="🎨 " FontSize="16" />
                                             <TextBlock Text="{l:Tr Admin.OpenTemplates}" FontSize="14" FontWeight="SemiBold" />
                                         </StackPanel>
                                     </Button>
+
+                                    <TextBlock Text="{l:Tr Admin.PngSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{l:Tr Admin.PngHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <WrapPanel Margin="0,0,0,4">
+                                        <Button Content="{l:Tr Admin.LoadOverlayPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
+                                        <Button Content="{l:Tr Admin.LoadBackgroundPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadBackgroundPngClick" />
+                                        <Button Content="{l:Tr Admin.ClearOverlayPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
+                                        <Button Content="{l:Tr Admin.ClearBackgroundPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnClearBackgroundPngClick" />
+                                    </WrapPanel>
+                                    <TextBlock x:Name="PngStatusText" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Guest photo modes -->
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{l:Tr Admin.ModesSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{l:Tr Admin.ModesHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
+                                    <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
+                                    <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
+                                    <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
+                                    <CheckBox x:Name="ModeBoomerangCheckBox" Content="{l:Tr Admin.ModeBoomerang}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
+                                    <CheckBox x:Name="ModeVideoCheckBox" Content="{l:Tr Admin.ModeVideo}" FontSize="16" Foreground="White" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Gallery -->
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{l:Tr Admin.GallerySection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="EnableGalleryCheckBox" Content="{l:Tr Admin.EnableGallery}" FontSize="16" Foreground="White" />
+                                    <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="28,4,0,0" />
                                 </StackPanel>
                             </Border>
 
@@ -425,15 +449,14 @@
                                         <TextBox x:Name="MultiShotPauseTextBox" Style="{StaticResource TouchTextBox}" Width="200" HorizontalAlignment="Left" GotFocus="OnInputGotFocus" />
                                     </StackPanel>
 
-                                    <CheckBox x:Name="EnableVideoMessagesCheckBox"
-                                              Content="{l:Tr Admin.EnableVideo}"
-                                              FontSize="16"
-                                              Foreground="White"
-                                              Margin="0,0,0,8" />
-
-                                    <StackPanel>
+                                    <StackPanel Margin="0,0,0,12">
                                         <TextBlock Text="{l:Tr Admin.VideoMax}" Style="{StaticResource FieldLabel}" />
                                         <TextBox x:Name="VideoDurationTextBox" Style="{StaticResource TouchTextBox}" Width="200" HorizontalAlignment="Left" GotFocus="OnInputGotFocus" />
+                                    </StackPanel>
+
+                                    <StackPanel>
+                                        <TextBlock Text="{l:Tr Admin.MaxCopies}" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="MaxCopiesTextBox" Style="{StaticResource TouchTextBox}" Width="200" HorizontalAlignment="Left" GotFocus="OnInputGotFocus" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -447,7 +470,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-6,0" Padding="0,0,6,0">
                         <StackPanel>
 
-                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18">
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="{l:Tr Admin.PrinterSectionWindows}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
 
@@ -494,6 +517,20 @@
                                                TextWrapping="Wrap"
                                                Style="{StaticResource Caption}"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Global print quota -->
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18">
+                                <StackPanel>
+                                    <TextBlock Text="{l:Tr Admin.QuotaSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" FontSize="16" Foreground="White" Margin="0,0,0,10" Checked="OnQuotaSettingChanged" Unchecked="OnQuotaSettingChanged" />
+                                    <TextBlock Text="{l:Tr Admin.QuotaLimit}" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="QuotaLimitComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" SelectionChanged="OnQuotaLimitChanged" />
+                                    <TextBlock x:Name="QuotaStatusText" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{l:Tr Admin.QuotaHint}" Style="{StaticResource Caption}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <Button Content="{l:Tr Admin.QuotaReset}" Style="{StaticResource TouchGlassButton}" HorizontalAlignment="Left" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnResetQuotaClick" />
+                                    <TextBlock x:Name="QuotaResetStatusText" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,6,0,0" Visibility="Collapsed" />
                                 </StackPanel>
                             </Border>
 
@@ -630,7 +667,7 @@
                         </Grid>
 
                         <!-- Image Preview -->
-                        <Border Grid.Row="1" Background="#0A0A12" CornerRadius="12" ClipToBounds="True">
+                        <Border Grid.Row="1" Background="#080808" CornerRadius="12" ClipToBounds="True">
                             <Image x:Name="TestPhotoImage" Stretch="Uniform" />
                         </Border>
 

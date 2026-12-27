@@ -54,6 +54,7 @@ public partial class AdminDashboardDialog : Window
     private readonly TemplateStore _templateStore;
     private readonly SelphyPrintService _printService;
     private readonly CameraManager? _cameraManager;
+    private readonly PrintQuotaService _printQuota;
     private TextBox? _currentFocusedTextBox;
     private System.Windows.Threading.DispatcherTimer? _hardwareScanTimer;
     private int _isScanningHardware;
@@ -65,7 +66,8 @@ public partial class AdminDashboardDialog : Window
         EventStorage storage,
         TemplateStore? templateStore = null,
         SelphyPrintService? printService = null,
-        CameraManager? cameraManager = null)
+        CameraManager? cameraManager = null,
+        PrintQuotaService? printQuota = null)
     {
         InitializeComponent();
         _settingsService = settingsService;
@@ -73,6 +75,8 @@ public partial class AdminDashboardDialog : Window
         _templateStore = templateStore ?? new TemplateStore();
         _printService = printService ?? new SelphyPrintService();
         _cameraManager = cameraManager;
+        _printQuota = printQuota ?? new PrintQuotaService();
+        _printQuota.Changed += OnPrintQuotaChanged;
 
         LoadCurrentSettings();
         _ = ShowVersionInfoAsync();
@@ -128,6 +132,7 @@ public partial class AdminDashboardDialog : Window
     {
         _hardwareScanTimer?.Stop();
         _hardwareScanTimer = null;
+        _printQuota.Changed -= OnPrintQuotaChanged;
     }
 
     private async void OnRefreshHardwareClick(object sender, RoutedEventArgs e)
@@ -166,8 +171,19 @@ public partial class AdminDashboardDialog : Window
         CountdownTextBox.Text = current.CountdownSeconds.ToString();
         MultiShotPauseTextBox.Text = current.MultiShotPauseSeconds.ToString();
         ReviewTextBox.Text = current.ReviewSeconds.ToString();
-        EnableVideoMessagesCheckBox.IsChecked = current.EnableVideoMessages;
+        ModeSingleCheckBox.IsChecked = current.EnableSinglePhoto;
+        ModeDoubleStripCheckBox.IsChecked = current.EnableDoubleStrip;
+        ModeQuadCheckBox.IsChecked = current.EnableQuad;
+        ModeGifCheckBox.IsChecked = current.EnableGif;
+        ModeBoomerangCheckBox.IsChecked = current.EnableBoomerang;
+        ModeVideoCheckBox.IsChecked = current.EnableVideoMessages;
+        EnableGalleryCheckBox.IsChecked = current.EnableGallery;
         VideoDurationTextBox.Text = current.VideoMessageDurationSeconds.ToString();
+        MaxCopiesTextBox.Text = current.MaxPrintCopiesPerSession.ToString();
+        QuotaEnabledCheckBox.IsChecked = current.PrintQuotaEnabled;
+        QuotaLimitComboBox.ItemsSource = BoothSettings.PrintQuotaOptions.Cast<object>().ToList();
+        QuotaLimitComboBox.SelectedItem = current.PrintQuotaLimit;
+        UpdateQuotaStatus();
         MirrorLiveViewCheckBox.IsChecked = current.MirrorLiveView;
         LiveViewPowerSavingCheckBox.IsChecked = current.LiveViewOnlyDuringCapture;
         GuestLooksCheckBox.IsChecked = current.GuestLooksEnabled;
@@ -632,9 +648,20 @@ public partial class AdminDashboardDialog : Window
         if (int.TryParse(ReviewTextBox.Text, out var review))
             updated.ReviewSeconds = review;
 
-        updated.EnableVideoMessages = EnableVideoMessagesCheckBox.IsChecked ?? true;
+        updated.EnableSinglePhoto = ModeSingleCheckBox.IsChecked ?? true;
+        updated.EnableDoubleStrip = ModeDoubleStripCheckBox.IsChecked ?? true;
+        updated.EnableQuad = ModeQuadCheckBox.IsChecked ?? false;
+        updated.EnableGif = ModeGifCheckBox.IsChecked ?? false;
+        updated.EnableBoomerang = ModeBoomerangCheckBox.IsChecked ?? false;
+        updated.EnableVideoMessages = ModeVideoCheckBox.IsChecked ?? false;
+        updated.EnableGallery = EnableGalleryCheckBox.IsChecked ?? false;
         if (int.TryParse(VideoDurationTextBox.Text, out var vidDur))
             updated.VideoMessageDurationSeconds = vidDur;
+        if (int.TryParse(MaxCopiesTextBox.Text, out var maxCopies))
+            updated.MaxPrintCopiesPerSession = maxCopies;
+        updated.PrintQuotaEnabled = QuotaEnabledCheckBox.IsChecked ?? false;
+        if (QuotaLimitComboBox.SelectedItem is int quotaLimit)
+            updated.PrintQuotaLimit = quotaLimit;
 
         updated.MirrorLiveView = MirrorLiveViewCheckBox.IsChecked ?? false;
         updated.Language = (LanguageComboBox.SelectedItem as LanguageOptionItem)?.Code ?? Localizer.Auto;
@@ -851,6 +878,107 @@ public partial class AdminDashboardDialog : Window
         {
             ExitRequested = true;
             Close();
+        }
+    }
+
+
+    // ==================== PRINT QUOTA ====================
+
+    private void OnPrintQuotaChanged(object? sender, EventArgs e) => Dispatcher.InvokeAsync(UpdateQuotaStatus);
+
+    private void OnQuotaSettingChanged(object sender, RoutedEventArgs e) => UpdateQuotaStatus();
+
+    private void OnQuotaLimitChanged(object sender, SelectionChangedEventArgs e) => UpdateQuotaStatus();
+
+    private void UpdateQuotaStatus()
+    {
+        if (QuotaStatusText is null || _printQuota is null)
+            return;
+        var enabled = QuotaEnabledCheckBox.IsChecked == true;
+        var limit = QuotaLimitComboBox.SelectedItem is int selected ? selected : _settingsService.Current.PrintQuotaLimit;
+        QuotaStatusText.Text = enabled
+            ? L.F("Admin.QuotaStatus", _printQuota.Used, _printQuota.Remaining(limit), limit)
+            : L.F("Admin.QuotaStatusOff", _printQuota.Used);
+    }
+
+    private void OnResetQuotaClick(object sender, RoutedEventArgs e)
+    {
+        // Admin is authenticated; ask once more so a single tap cannot wipe the counter.
+        var result = MessageBox.Show(this,
+            L.T("Admin.QuotaResetConfirm"),
+            L.T("Admin.QuotaResetConfirmTitle"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        _printQuota.Reset();
+        UpdateQuotaStatus();
+        QuotaResetStatusText.Text = L.T("Admin.QuotaResetDone");
+        QuotaResetStatusText.Visibility = Visibility.Visible;
+    }
+
+    // ==================== PNG TEMPLATES ====================
+
+    private string? SelectedTemplateId() =>
+        (TemplateSelectionComboBox.SelectedItem as TemplateOptionItem)?.Id;
+
+    private void ApplyPng(bool asOverlay)
+    {
+        var templateId = SelectedTemplateId();
+        if (templateId is null)
+        {
+            ShowPngStatus(L.T("Admin.PngNoTemplate"));
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = L.T("Admin.PngDialogTitle"),
+            Filter = "PNG (*.png)|*.png",
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var imported = _templateStore.ImportPng(dialog.FileName);
+            if (asOverlay)
+                _templateStore.SetOverlayPng(templateId, imported);
+            else
+                _templateStore.SetBackgroundPng(templateId, imported);
+            ShowPngStatus(L.T("Admin.PngLoaded"));
+        }
+        catch (Exception ex)
+        {
+            ShowPngStatus(L.F("Admin.PngFailed", ex.Message));
+        }
+    }
+
+    private void ShowPngStatus(string text)
+    {
+        PngStatusText.Text = text;
+        PngStatusText.Visibility = Visibility.Visible;
+    }
+
+    private void OnLoadOverlayPngClick(object sender, RoutedEventArgs e) => ApplyPng(asOverlay: true);
+    private void OnLoadBackgroundPngClick(object sender, RoutedEventArgs e) => ApplyPng(asOverlay: false);
+
+    private void OnClearOverlayPngClick(object sender, RoutedEventArgs e)
+    {
+        if (SelectedTemplateId() is { } id)
+        {
+            _templateStore.SetOverlayPng(id, null);
+            ShowPngStatus(L.T("Admin.PngLoaded"));
+        }
+    }
+
+    private void OnClearBackgroundPngClick(object sender, RoutedEventArgs e)
+    {
+        if (SelectedTemplateId() is { } id)
+        {
+            _templateStore.SetBackgroundPng(id, null);
+            ShowPngStatus(L.T("Admin.PngLoaded"));
         }
     }
 

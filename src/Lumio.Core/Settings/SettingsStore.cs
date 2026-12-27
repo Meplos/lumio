@@ -14,7 +14,7 @@ public sealed class SettingsStore
 
     public SettingsStore(string? filePath = null)
     {
-        FilePath = filePath ?? Path.Combine(
+        FilePath = filePath ?? Lumio.Core.Storage.LumioDataFolder.Resolve(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Lumio",
             "settings.json");

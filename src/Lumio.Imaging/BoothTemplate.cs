@@ -48,5 +48,9 @@ public sealed class BoothTemplate
 
     public List<TemplateText> Texts { get; set; } = [];
 
-    public int RequiredPhotosCount => Slots.Count == 0 ? 1 : Slots.Count;
+    /// <summary>Optional vertical cut guide position in pixels (e.g. 600 for the double strip).</summary>
+    public float? CutLineX { get; set; }
+
+    /// <summary>Number of different photos the template needs (repeated slot indices reuse the same photo).</summary>
+    public int RequiredPhotosCount => Slots.Count == 0 ? 1 : Math.Max(1, Slots.Max(slot => slot.Index) + 1);
 }

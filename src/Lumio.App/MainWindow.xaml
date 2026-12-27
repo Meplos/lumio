@@ -22,7 +22,7 @@
         <!-- Party backdrop: visible while the battery saver keeps the live view off and around the
              (letterboxed) live view in portrait -->
         <Image x:Name="IdleBackdropImage" Stretch="UniformToFill" IsHitTestVisible="False" />
-        <!-- Every other bulb of the fairy lights; fading the two layers against each other makes them twinkle -->
+        <!-- Faint golden halo layers that slowly breathe -->
         <Image x:Name="IdleBulbsAImage" Stretch="UniformToFill" IsHitTestVisible="False" />
         <Image x:Name="IdleBulbsBImage" Stretch="UniformToFill" IsHitTestVisible="False" />
 
@@ -68,18 +68,20 @@
                     BorderBrush="{StaticResource GlassBorderBrush}"
                     BorderThickness="0,1.5,0,0"
                     Padding="40,24">
-                <Grid MaxWidth="1050">
+                <Grid MaxWidth="1180">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="14" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Auto return countdown & Print Status -->
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="ReviewStatusTitleText" Text="{l:Tr Review.Saved}" Style="{StaticResource Eyebrow}" Foreground="{StaticResource SuccessBrush}" />
+                        <TextBlock x:Name="ReviewStatusTitleText" Text="{l:Tr Review.Saved}" Style="{StaticResource Eyebrow}" Foreground="{StaticResource AccentOrangeBrush}" />
                         <TextBlock x:Name="ReviewTimerText" Text="{l:Tr Review.BackIn}" Style="{StaticResource Caption}" />
                         <TextBlock x:Name="PrintStatusFeedbackText"
                                    Text=""
@@ -88,12 +90,22 @@
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource AccentOrangeBrush}"
                                    Margin="0,4,0,0"
+                                   MaxWidth="360"
+                                   TextWrapping="Wrap"
                                    Visibility="Collapsed" />
                     </StackPanel>
 
-                    <!-- Print Button (Selphy direct print) -->
+                    <!-- Copies selector, always starts at 1 -->
+                    <StackPanel x:Name="CopiesPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{l:Tr Review.Copies}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button x:Name="CopiesMinusButton" Content="−" Style="{StaticResource TouchGlassButton}" Width="48" Height="48" Padding="0" FontSize="24" Click="OnCopiesMinusClick" />
+                        <TextBlock x:Name="CopiesCountText" Text="1" FontSize="28" FontWeight="ExtraBold" Foreground="White" MinWidth="36" TextAlignment="Center" VerticalAlignment="Center" />
+                        <Button x:Name="CopiesPlusButton" Content="+" Style="{StaticResource TouchGlassButton}" Width="48" Height="48" Padding="0" FontSize="24" Click="OnCopiesPlusClick" />
+                    </StackPanel>
+
+                    <!-- Validate / Print Button (Selphy direct print) -->
                     <Button x:Name="PrintButton"
-                            Grid.Column="2"
+                            Grid.Column="4"
                             Style="{StaticResource TouchGlassButton}"
                             Click="OnPrintPhotoClick">
                         <StackPanel Orientation="Horizontal">
@@ -102,9 +114,10 @@
                         </StackPanel>
                     </Button>
 
-                    <!-- Done / Next Photo -->
-                    <Button Grid.Column="4"
-                            Content="{l:Tr Review.Done}"
+                    <!-- Back to main menu without printing -->
+                    <Button x:Name="ReviewDoneButton"
+                            Grid.Column="6"
+                            Content="{l:Tr Review.Back}"
                             Style="{StaticResource TouchActionButton}"
                             Click="OnDoneReviewClick" />
                 </Grid>
@@ -141,28 +154,21 @@
 
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
 
-                <!-- Glowing Event Title & Lumio Badge -->
+                <!-- Event title (no logo) -->
                 <Border Background="{StaticResource GlassBrush}"
                         BorderBrush="{StaticResource GlassBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="40"
-                        Padding="16,10,28,10"
+                        Padding="32,12"
                         HorizontalAlignment="Center"
                         Margin="0,0,0,24">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="44" Height="44" CornerRadius="22" ClipToBounds="True" Margin="0,0,14,0">
-                            <Border.Effect>
-                                <DropShadowEffect Color="#FF3D9A" BlurRadius="18" ShadowDepth="0" Opacity="0.7" />
-                            </Border.Effect>
-                            <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
-                        </Border>
-                        <TextBlock x:Name="EventTitleText"
-                                   Text="LUMIO"
-                                   Style="{StaticResource Eyebrow}"
-                                   FontSize="22"
-                                   VerticalAlignment="Center"
-                                   Foreground="{StaticResource AccentOrangeBrush}" />
-                    </StackPanel>
+                    <TextBlock x:Name="EventTitleText"
+                               Text="{l:Tr Settings.DefaultEventName}"
+                               Style="{StaticResource Eyebrow}"
+                               FontSize="24"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource AccentOrangeBrush}" />
                 </Border>
 
                 <!-- Template / Mode Selector Pills -->
@@ -255,7 +261,7 @@
                             Background="#111"
                             Visibility="Collapsed">
                         <Border.Effect>
-                            <DropShadowEffect Color="#FF3D9A" BlurRadius="40" ShadowDepth="0" Opacity="0.8" />
+                            <DropShadowEffect Color="#D4AF37" BlurRadius="40" ShadowDepth="0" Opacity="0.8" />
                         </Border.Effect>
                         <Image x:Name="SeriesPreviewImage"
                                Stretch="UniformToFill"
@@ -270,7 +276,7 @@
                             BorderBrush="#88FFFFFF"
                             BorderThickness="4">
                         <Border.Effect>
-                            <DropShadowEffect Color="#FF3D9A" BlurRadius="60" ShadowDepth="0" Opacity="0.9" />
+                            <DropShadowEffect Color="#D4AF37" BlurRadius="60" ShadowDepth="0" Opacity="0.9" />
                         </Border.Effect>
                         <TextBlock x:Name="CountdownNumberText"
                                    Text="3"
@@ -292,14 +298,14 @@
         <Grid x:Name="VideoRecordingOverlayGrid" Visibility="Collapsed" IsHitTestVisible="True">
             <!-- Top REC Badge and Timer -->
             <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
-                    Background="#CC0B0D13" BorderBrush="#88FF3D9A" BorderThickness="1.5"
+                    Background="#CC0B0D13" BorderBrush="#88D4AF37" BorderThickness="1.5"
                     CornerRadius="30" Padding="24,10,28,10">
                 <Border.Effect>
-                    <DropShadowEffect Color="#FF3366" BlurRadius="25" ShadowDepth="0" Opacity="0.8" />
+                    <DropShadowEffect Color="#D4AF37" BlurRadius="25" ShadowDepth="0" Opacity="0.8" />
                 </Border.Effect>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse x:Name="RecBlinkDot" Width="18" Height="18" Fill="#FF3366" Margin="0,0,14,0" />
-                    <TextBlock Text="{l:Tr Video.Rec}" FontWeight="Black" FontSize="20" Foreground="#FF3366" VerticalAlignment="Center" Margin="0,0,18,0" />
+                    <Ellipse x:Name="RecBlinkDot" Width="18" Height="18" Fill="#D4AF37" Margin="0,0,14,0" />
+                    <TextBlock Text="{l:Tr Video.Rec}" FontWeight="Black" FontSize="20" Foreground="#D4AF37" VerticalAlignment="Center" Margin="0,0,18,0" />
                     <TextBlock x:Name="VideoTimerText" Text="00:00 / 00:20" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
@@ -309,13 +315,13 @@
                 <Button x:Name="StopRecordingButton"
                         Style="{StaticResource TouchActionButton}"
                         Background="#E01F2937"
-                        BorderBrush="#FF3366"
+                        BorderBrush="#D4AF37"
                         BorderThickness="2"
                         Height="90"
                         Padding="40,0"
                         Click="OnStopRecordingClick">
                     <Button.Effect>
-                        <DropShadowEffect Color="#FF3366" BlurRadius="30" ShadowDepth="0" Opacity="0.7" />
+                        <DropShadowEffect Color="#D4AF37" BlurRadius="30" ShadowDepth="0" Opacity="0.7" />
                     </Button.Effect>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="⏹️" FontSize="36" VerticalAlignment="Center" Margin="0,0,14,0" />
@@ -345,33 +351,20 @@
                     Cursor="Hand"
                     MouseLeftButtonUp="OnCameraStatusClick">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="26" Height="26" CornerRadius="13" ClipToBounds="True" Margin="0,0,10,0">
-                        <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
-                    </Border>
                     <Ellipse x:Name="CameraStatusIndicator" Width="10" Height="10" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock x:Name="CameraStatusText" Text="{l:Tr Status.CameraReadyPlain}" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
-
-            <!-- Top Right Action Buttons: Info & Admin Lock -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <!-- Info & License Button -->
-                <Button x:Name="AboutButton"
-                        Style="{StaticResource CircularIconButton}"
-                        ToolTip="{l:Tr Main.AboutTip}"
-                        Margin="0,0,12,0"
-                        Click="OnAboutClick">
-                    <TextBlock Text="ℹ️" FontFamily="{StaticResource SymbolFont}" FontSize="18" />
-                </Button>
-
-                <!-- Admin Lock Button (PIN required) -->
-                <Button Style="{StaticResource CircularIconButton}"
-                        ToolTip="{l:Tr Main.AdminTip}"
-                        Click="OnAdminLockClick">
-                    <TextBlock Text="🔒" FontFamily="{StaticResource SymbolFont}" FontSize="20" />
-                </Button>
-            </StackPanel>
         </Grid>
+
+        <!-- Secret admin access: four taps in the invisible top-right corner -->
+        <Border x:Name="AdminTapZone"
+                Width="150" Height="130"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Background="Transparent"
+                Cursor="Hand"
+                MouseLeftButtonUp="OnAdminTapZoneClick" />
 
         <!-- ==================== 7. CORNER GALLERY THUMBNAIL (BOTTOM-LEFT) ==================== -->
         <Border x:Name="CornerGalleryBorder"
@@ -404,7 +397,7 @@
         </Border>
 
         <!-- ==================== 8. FULLSCREEN EVENT GALLERY OVERLAY ==================== -->
-        <Grid x:Name="GalleryOverlayGrid" Visibility="Collapsed" Background="#F4080811">
+        <Grid x:Name="GalleryOverlayGrid" Visibility="Collapsed" Background="#F5070707">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -506,6 +499,47 @@
                     </Button>
                 </Grid>
             </Border>
+        </Grid>
+
+        <!-- ==================== 9. GUEST SCREENSAVER (90 s idle) ==================== -->
+        <Grid x:Name="ScreensaverGrid"
+              Visibility="Collapsed"
+              Background="Black"
+              MouseLeftButtonUp="OnScreensaverDismiss">
+            <Ellipse x:Name="ScreensaverHaloOuter"
+                     Width="1000" Height="1000"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     IsHitTestVisible="False" Opacity="0.55">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#55D4AF37" Offset="0.0" />
+                        <GradientStop Color="#22D4AF37" Offset="0.55" />
+                        <GradientStop Color="#00D4AF37" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse x:Name="ScreensaverHaloInner"
+                     Width="460" Height="460"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     IsHitTestVisible="False" Opacity="0.45">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#66F0D98A" Offset="0.0" />
+                        <GradientStop Color="#22D4AF37" Offset="0.6" />
+                        <GradientStop Color="#00D4AF37" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <TextBlock Text="APPUYEZ POUR COMMENCER"
+                       FontFamily="{StaticResource DisplayFont}"
+                       FontSize="36"
+                       FontWeight="SemiBold"
+                       Foreground="#E8C56A"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="32" />
         </Grid>
 
     </Grid>

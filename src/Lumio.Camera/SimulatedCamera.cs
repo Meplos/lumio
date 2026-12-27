@@ -115,8 +115,8 @@ public sealed class SimulatedCamera : ICameraService
 
 internal static class TestPattern
 {
-    private static readonly SKColor Accent = new(255, 77, 141);
-    private static readonly SKColor AccentWarm = new(255, 112, 90);
+    private static readonly SKColor Accent = new(212, 175, 55);
+    private static readonly SKColor AccentWarm = new(150, 112, 34);
 
     public static void Draw(SKCanvas canvas, int width, int height, TimeSpan time)
     {
@@ -210,10 +210,10 @@ internal static class TestPattern
         }
 
         using var ringPaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = r * 0.1f };
-        ringPaint.Shader = SKShader.CreateSweepGradient(new SKPoint(cx, cy), [AccentWarm, Accent, new SKColor(150, 110, 255), AccentWarm], null);
+        ringPaint.Shader = SKShader.CreateSweepGradient(new SKPoint(cx, cy), [AccentWarm, Accent, new SKColor(255, 232, 170), AccentWarm], null);
         canvas.DrawCircle(cx, cy, r, ringPaint);
 
-        using var dark = new SKPaint { IsAntialias = true, Color = new SKColor(18, 10, 28, 235) };
+        using var dark = new SKPaint { IsAntialias = true, Color = new SKColor(10, 10, 10, 235) };
         canvas.DrawCircle(cx, cy, r * 0.94f, dark);
 
         // Six blades

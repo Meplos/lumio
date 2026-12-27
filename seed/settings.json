@@ -1,0 +1,18 @@
+{
+  "EventName": "Lumio",
+  "CountdownSeconds": 3,
+  "MultiShotPauseSeconds": 3,
+  "ReviewSeconds": 12,
+  "AdminPin": "1234",
+  "EnableSinglePhoto": true,
+  "EnableDoubleStrip": true,
+  "EnableQuad": false,
+  "EnableGif": false,
+  "EnableBoomerang": false,
+  "EnableVideoMessages": false,
+  "EnableGallery": false,
+  "MaxPrintCopiesPerSession": 2,
+  "AutoPrint": false,
+  "PrintQuotaEnabled": false,
+  "PrintQuotaLimit": 100
+}

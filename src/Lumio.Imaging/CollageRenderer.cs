@@ -77,7 +77,8 @@ public sealed class CollageRenderer
         for (var i = 0; i < slotCount; i++)
         {
             var slot = template.Slots[i];
-            var photoData = i < photoJpegs.Count ? photoJpegs[i] : (photoJpegs.Count > 0 ? photoJpegs[0] : null);
+            var photoIndex = slot.Index >= 0 ? slot.Index : i;
+            var photoData = photoIndex < photoJpegs.Count ? photoJpegs[photoIndex] : (photoJpegs.Count > 0 ? photoJpegs[0] : null);
             if (photoData is null) continue;
 
             // SKBitmap.Decode(byte[]) throws a cryptic ArgumentNullException for unreadable data (e.g. RAW files)
@@ -87,6 +88,21 @@ public sealed class CollageRenderer
             if (photoBitmap is null) continue;
 
             DrawPhotoInSlot(canvas, photoBitmap, slot);
+        }
+
+        // 2b. Subtle cutting guide between identical strips (e.g. double strip)
+        if (template.CutLineX is { } cutX && cutX > 0 && cutX < template.Width)
+        {
+            using var dash = SKPathEffect.CreateDash([12f, 12f], 0f);
+            using var cutPaint = new SKPaint
+            {
+                IsAntialias = true,
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = 2f,
+                Color = new SKColor(130, 130, 130, 150),
+                PathEffect = dash
+            };
+            canvas.DrawLine(cutX, 0, cutX, template.Height, cutPaint);
         }
 
         // 3. Draw Overlay Image (PNG with transparency)

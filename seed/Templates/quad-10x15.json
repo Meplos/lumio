@@ -1,0 +1,69 @@
+{
+  "Id": "quad-10x15",
+  "Name": "4x6 collage (2x2 grid)",
+  "Width": 1800,
+  "Height": 1200,
+  "BackgroundColorHex": "#0F0F1A",
+  "BackgroundImagePath": null,
+  "OverlayImagePath": null,
+  "Slots": [
+    {
+      "Index": 0,
+      "X": 60,
+      "Y": 60,
+      "Width": 810,
+      "Height": 480,
+      "CornerRadius": 16,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 1,
+      "X": 930,
+      "Y": 60,
+      "Width": 810,
+      "Height": 480,
+      "CornerRadius": 16,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 2,
+      "X": 60,
+      "Y": 580,
+      "Width": 810,
+      "Height": 480,
+      "CornerRadius": 16,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 3,
+      "X": 930,
+      "Y": 580,
+      "Width": 810,
+      "Height": 480,
+      "CornerRadius": 16,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    }
+  ],
+  "Texts": [
+    {
+      "Text": "\u2726 {EventName} \u2726",
+      "X": 900,
+      "Y": 1140,
+      "FontSize": 32,
+      "ColorHex": "#FFB23D",
+      "FontName": "Outfit",
+      "Bold": true,
+      "Alignment": "Center"
+    }
+  ],
+  "CutLineX": null,
+  "RequiredPhotosCount": 4
+}

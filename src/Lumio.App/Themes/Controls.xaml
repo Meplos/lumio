@@ -25,7 +25,7 @@
                             Padding="{TemplateBinding Padding}"
                             SnapsToDevicePixels="True">
                         <Border.Effect>
-                            <DropShadowEffect Color="#FF3D9A" BlurRadius="25" ShadowDepth="4" Opacity="0.45" />
+                            <DropShadowEffect Color="#D4AF37" BlurRadius="25" ShadowDepth="4" Opacity="0.45" />
                         </Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>

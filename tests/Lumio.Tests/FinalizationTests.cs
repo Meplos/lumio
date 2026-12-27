@@ -1,0 +1,225 @@
+using Lumio.Core.Session;
+using Lumio.Core.Settings;
+using Lumio.Core.Storage;
+using Lumio.Imaging;
+using Xunit;
+
+namespace Lumio.Tests;
+
+public class ModeAndGalleryDefaultsTests
+{
+    [Fact]
+    public void DefaultSettings_MatchRequestedModeAndGalleryDefaults()
+    {
+        var settings = new BoothSettings();
+
+        Assert.True(settings.EnableSinglePhoto);
+        Assert.True(settings.EnableDoubleStrip);
+        Assert.False(settings.EnableQuad);
+        Assert.False(settings.EnableGif);
+        Assert.False(settings.EnableBoomerang);
+        Assert.False(settings.EnableVideoMessages);
+
+        Assert.True(settings.IsModeEnabled(BoothMode.SinglePhoto));
+        Assert.True(settings.IsModeEnabled(BoothMode.CollageStrip));
+        Assert.False(settings.IsModeEnabled(BoothMode.CollageQuad));
+        Assert.False(settings.IsModeEnabled(BoothMode.Gif));
+        Assert.False(settings.IsModeEnabled(BoothMode.Boomerang));
+        Assert.False(settings.IsModeEnabled(BoothMode.VideoMessage));
+
+        Assert.False(settings.EnableGallery);
+        Assert.Equal(2, settings.MaxPrintCopiesPerSession);
+        Assert.False(settings.AutoPrint);
+    }
+
+    [Fact]
+    public void Modes_CanBeToggledIndependently()
+    {
+        var settings = new BoothSettings();
+        settings.SetModeEnabled(BoothMode.CollageQuad, true);
+        settings.SetModeEnabled(BoothMode.Gif, true);
+
+        Assert.True(settings.IsModeEnabled(BoothMode.CollageQuad));
+        Assert.True(settings.IsModeEnabled(BoothMode.Gif));
+        Assert.False(settings.IsModeEnabled(BoothMode.Boomerang));
+        Assert.True(settings.EnableSinglePhoto);
+        Assert.True(settings.EnableDoubleStrip);
+    }
+
+    [Fact]
+    public void Normalize_SnapsQuotaLimitToAllowedValues()
+    {
+        var settings = new BoothSettings { PrintQuotaLimit = 250, MaxPrintCopiesPerSession = 99 };
+        settings.Normalize();
+
+        Assert.Contains(settings.PrintQuotaLimit, BoothSettings.PrintQuotaOptions);
+        Assert.Equal(BoothSettings.MaxPrintCopies, settings.MaxPrintCopiesPerSession);
+    }
+}
+
+public class PrintQuotaServiceTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"lumio_quota_{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
+    }
+
+    [Fact]
+    public void RecordedSheets_PersistAcrossRestarts()
+    {
+        var path = Path.Combine(_dir, "print-quota.json");
+        var quota = new PrintQuotaService(path);
+        Assert.Equal(0, quota.Used);
+
+        quota.RecordPrintedSheets();
+        quota.RecordPrintedSheets(2);
+        Assert.Equal(3, quota.Used);
+        Assert.Equal(97, quota.Remaining(100));
+
+        var reloaded = new PrintQuotaService(path);
+        Assert.Equal(3, reloaded.Used);
+    }
+
+    [Fact]
+    public void CorruptedPrimaryFile_FallsBackToBackupAndNeverResets()
+    {
+        var path = Path.Combine(_dir, "print-quota.json");
+        var quota = new PrintQuotaService(path);
+        quota.RecordPrintedSheets(7);
+
+        File.WriteAllText(path, "{ broken");
+        var reloaded = new PrintQuotaService(path);
+
+        Assert.Equal(7, reloaded.Used);
+    }
+
+    [Fact]
+    public void ClampToQuota_RespectsRemainingSheets()
+    {
+        var quota = new PrintQuotaService(Path.Combine(_dir, "print-quota.json"));
+        quota.RecordPrintedSheets(98);
+
+        Assert.Equal(2, quota.ClampToQuota(5, 100, quotaEnabled: true));
+        Assert.Equal(5, quota.ClampToQuota(5, 100, quotaEnabled: false));
+        Assert.False(quota.CanPrint(3, 100, quotaEnabled: true));
+        Assert.True(quota.CanPrint(2, 100, quotaEnabled: true));
+
+        quota.RecordPrintedSheets(2);
+        Assert.Equal(0, quota.Remaining(100));
+        Assert.False(quota.CanPrint(1, 100, quotaEnabled: true));
+    }
+
+    [Fact]
+    public void Reset_ClearsBothCopiesOnlyWhenCalled()
+    {
+        var path = Path.Combine(_dir, "print-quota.json");
+        var quota = new PrintQuotaService(path);
+        quota.RecordPrintedSheets(4);
+        quota.Reset();
+
+        Assert.Equal(0, quota.Used);
+        Assert.Equal(0, new PrintQuotaService(path).Used);
+    }
+}
+
+public class ScreensaverAndAdminAccessTests
+{
+    [Fact]
+    public void Screensaver_AppearsAfter90SecondsAndNeverDuringOperations()
+    {
+        Assert.Equal(90, ScreensaverPolicy.IdleTimeoutSeconds);
+        Assert.False(ScreensaverPolicy.ShouldShow(TimeSpan.FromSeconds(89), operationInProgress: false));
+        Assert.True(ScreensaverPolicy.ShouldShow(TimeSpan.FromSeconds(90), operationInProgress: false));
+        Assert.False(ScreensaverPolicy.ShouldShow(TimeSpan.FromMinutes(10), operationInProgress: true));
+    }
+
+    [Fact]
+    public void AdminTapPolicy_RequiresFourQuickTaps()
+    {
+        var start = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
+        var policy = new AdminTapPolicy(start);
+
+        Assert.False(policy.RegisterTap(start));
+        Assert.False(policy.RegisterTap(start.AddMilliseconds(200)));
+        Assert.False(policy.RegisterTap(start.AddMilliseconds(400)));
+        Assert.True(policy.RegisterTap(start.AddMilliseconds(600)));
+        Assert.False(policy.RegisterTap(start.AddMilliseconds(800)));
+
+        // Too slow: the sequence starts again
+        Assert.False(policy.RegisterTap(start.AddSeconds(10)));
+        Assert.False(policy.RegisterTap(start.AddSeconds(11)));
+        Assert.False(policy.RegisterTap(start.AddSeconds(12)));
+        Assert.False(policy.RegisterTap(start.AddSeconds(13.6)));
+    }
+}
+
+public class PngTemplateImportTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"lumio_png_{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
+    }
+
+    [Fact]
+    public void ImportPng_CopiesIntoAssetsAndCanBeAppliedToTemplate()
+    {
+        var source = Path.Combine(_dir, "my frame.png");
+        Directory.CreateDirectory(_dir);
+        File.WriteAllBytes(source, [0x89, 0x50, 0x4E, 0x47]);
+
+        var store = new TemplateStore(Path.Combine(_dir, "templates"));
+        var imported = store.ImportPng(source);
+
+        Assert.True(File.Exists(imported));
+        Assert.StartsWith(store.AssetsDirectory, imported);
+        Assert.Equal(".png", Path.GetExtension(imported), ignoreCase: true);
+
+        store.SetOverlayPng("single-10x15", imported);
+        var template = store.GetById("single-10x15");
+        Assert.Equal(imported, template?.OverlayImagePath);
+
+        store.SetOverlayPng("single-10x15", null);
+        Assert.Null(store.GetById("single-10x15")?.OverlayImagePath);
+    }
+
+    [Fact]
+    public void ImportPng_RejectsNonPngFiles()
+    {
+        Directory.CreateDirectory(_dir);
+        var source = Path.Combine(_dir, "frame.jpg");
+        File.WriteAllBytes(source, [1, 2, 3]);
+        var store = new TemplateStore(Path.Combine(_dir, "templates"));
+
+        Assert.Throws<InvalidDataException>(() => store.ImportPng(source));
+    }
+
+    [Fact]
+    public void EnsureDefaultTemplates_UpgradesOldThreePhotoStrip()
+    {
+        var templatesDir = Path.Combine(_dir, "templates");
+        Directory.CreateDirectory(templatesDir);
+        var oldStrip = new BoothTemplate
+        {
+            Id = "double-strip-10x15",
+            Name = "Strip",
+            Width = 1800,
+            Height = 1200,
+            Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 100, Height = 100 }]
+        };
+        File.WriteAllText(Path.Combine(templatesDir, "double-strip-10x15.json"),
+            System.Text.Json.JsonSerializer.Serialize(oldStrip));
+
+        var store = new TemplateStore(templatesDir);
+        var upgraded = store.GetById("double-strip-10x15");
+
+        Assert.Equal(4, upgraded?.RequiredPhotosCount);
+        Assert.Equal(1200, upgraded?.Width);
+        Assert.Equal(1800, upgraded?.Height);
+    }
+}

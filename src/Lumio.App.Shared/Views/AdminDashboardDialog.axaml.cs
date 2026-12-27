@@ -55,6 +55,7 @@ public partial class AdminDashboardDialog : UserControl
     private readonly EventStorage _storage;
     private readonly SelphyPrintService _printService;
     private readonly TemplateStore _templateStore;
+    private readonly PrintQuotaService _printQuota;
     private TextBox? _currentFocusedTextBox;
     private UiTimer? _hardwareScanTimer;
     private int _isScanningHardware;
@@ -75,13 +76,16 @@ public partial class AdminDashboardDialog : UserControl
         SettingsService settingsService,
         EventStorage storage,
         SelphyPrintService? printService = null,
-        TemplateStore? templateStore = null)
+        TemplateStore? templateStore = null,
+        PrintQuotaService? printQuota = null)
     {
         InitializeComponent();
         _settingsService = settingsService;
         _storage = storage;
         _printService = printService ?? new SelphyPrintService();
         _templateStore = templateStore ?? new TemplateStore();
+        _printQuota = printQuota ?? new PrintQuotaService();
+        _printQuota.Changed += OnPrintQuotaChanged;
 
         LoadSettings();
         _ = ShowVersionInfoAsync();
@@ -96,6 +100,7 @@ public partial class AdminDashboardDialog : UserControl
         {
             _hardwareScanTimer?.Stop();
             _hardwareScanTimer = null;
+            _printQuota.Changed -= OnPrintQuotaChanged;
         };
 
         _hardwareScanTimer = new UiTimer
@@ -135,9 +140,22 @@ public partial class AdminDashboardDialog : UserControl
         OutputFolderTextBox.Text = current.OutputRoot;
         CountdownUpDown.Value = current.CountdownSeconds;
         ReviewUpDown.Value = current.ReviewSeconds;
-        EnableVideoMessagesCheckBox.IsChecked = current.EnableVideoMessages;
+        ModeSingleCheckBox.IsChecked = current.EnableSinglePhoto;
+        ModeDoubleStripCheckBox.IsChecked = current.EnableDoubleStrip;
+        ModeQuadCheckBox.IsChecked = current.EnableQuad;
+        ModeGifCheckBox.IsChecked = current.EnableGif;
+        ModeBoomerangCheckBox.IsChecked = current.EnableBoomerang;
+        ModeVideoCheckBox.IsChecked = current.EnableVideoMessages;
+        EnableGalleryCheckBox.IsChecked = current.EnableGallery;
         VideoDurationUpDown.Value = current.VideoMessageDurationSeconds;
+        MaxCopiesUpDown.Value = current.MaxPrintCopiesPerSession;
         AutoPrintCheckBox.IsChecked = current.AutoPrint;
+        QuotaEnabledCheckBox.IsChecked = current.PrintQuotaEnabled;
+        QuotaLimitComboBox.ItemsSource = BoothSettings.PrintQuotaOptions.Cast<object>().ToList();
+        QuotaLimitComboBox.SelectedItem = current.PrintQuotaLimit;
+        QuotaEnabledCheckBox.IsCheckedChanged += (_, _) => UpdateQuotaStatus();
+        QuotaLimitComboBox.SelectionChanged += (_, _) => UpdateQuotaStatus();
+        UpdateQuotaStatus();
         BorderlessPrintCheckBox.IsChecked = current.BorderlessPrint;
         MirrorLiveViewCheckBox.IsChecked = current.MirrorLiveView;
         LiveViewPowerSavingCheckBox.IsChecked = current.LiveViewOnlyDuringCapture;
@@ -406,9 +424,19 @@ public partial class AdminDashboardDialog : UserControl
 
         copy.CountdownSeconds = (int)(CountdownUpDown.Value ?? 3);
         copy.ReviewSeconds = (int)(ReviewUpDown.Value ?? 12);
-        copy.EnableVideoMessages = EnableVideoMessagesCheckBox.IsChecked ?? true;
+        copy.EnableSinglePhoto = ModeSingleCheckBox.IsChecked ?? true;
+        copy.EnableDoubleStrip = ModeDoubleStripCheckBox.IsChecked ?? true;
+        copy.EnableQuad = ModeQuadCheckBox.IsChecked ?? false;
+        copy.EnableGif = ModeGifCheckBox.IsChecked ?? false;
+        copy.EnableBoomerang = ModeBoomerangCheckBox.IsChecked ?? false;
+        copy.EnableVideoMessages = ModeVideoCheckBox.IsChecked ?? false;
+        copy.EnableGallery = EnableGalleryCheckBox.IsChecked ?? false;
         copy.VideoMessageDurationSeconds = (int)(VideoDurationUpDown.Value ?? 20);
+        copy.MaxPrintCopiesPerSession = (int)(MaxCopiesUpDown.Value ?? 2);
         copy.AutoPrint = AutoPrintCheckBox.IsChecked ?? false;
+        copy.PrintQuotaEnabled = QuotaEnabledCheckBox.IsChecked ?? false;
+        if (QuotaLimitComboBox.SelectedItem is int limit)
+            copy.PrintQuotaLimit = limit;
         copy.BorderlessPrint = BorderlessPrintCheckBox.IsChecked ?? true;
         copy.MirrorLiveView = MirrorLiveViewCheckBox.IsChecked ?? false;
         copy.Language = (LanguageComboBox.SelectedItem as LanguageOptionItem)?.Code ?? Localizer.Auto;
@@ -695,6 +723,109 @@ public partial class AdminDashboardDialog : UserControl
         if (folders.Count > 0)
         {
             OutputFolderTextBox.Text = folders[0].Path.LocalPath;
+        }
+    }
+
+
+    // ==================== PRINT QUOTA ====================
+
+    private void OnPrintQuotaChanged(object? sender, EventArgs e) => global::Avalonia.Threading.Dispatcher.UIThread.Post(UpdateQuotaStatus);
+
+    private void UpdateQuotaStatus()
+    {
+        if (QuotaStatusText is null)
+            return;
+        var enabled = QuotaEnabledCheckBox.IsChecked == true;
+        var limit = QuotaLimitComboBox.SelectedItem is int selected ? selected : _settingsService.Current.PrintQuotaLimit;
+        QuotaStatusText.Text = enabled
+            ? L.F("Admin.QuotaStatus", _printQuota.Used, _printQuota.Remaining(limit), limit)
+            : L.F("Admin.QuotaStatusOff", _printQuota.Used);
+    }
+
+    private void OnResetQuotaClick(object? sender, RoutedEventArgs e)
+    {
+        // Admin is already authenticated; ask again so the counter cannot be reset by accident.
+        QuotaResetConfirmOverlay.IsVisible = true;
+    }
+
+    private void OnQuotaResetCancelClick(object? sender, RoutedEventArgs e)
+    {
+        QuotaResetConfirmOverlay.IsVisible = false;
+    }
+
+    private void OnQuotaResetConfirmClick(object? sender, RoutedEventArgs e)
+    {
+        QuotaResetConfirmOverlay.IsVisible = false;
+        _printQuota.Reset();
+        UpdateQuotaStatus();
+        QuotaResetStatusText.Text = L.T("Admin.QuotaResetDone");
+        QuotaResetStatusText.IsVisible = true;
+    }
+
+    // ==================== PNG TEMPLATES ====================
+
+    private string? SelectedTemplateId() =>
+        (TemplateSelectionComboBox.SelectedItem as TemplateOptionItem)?.Id;
+
+    private async Task PickAndApplyPngAsync(bool asOverlay)
+    {
+        var templateId = SelectedTemplateId();
+        if (templateId is null)
+        {
+            ShowPngStatus(L.T("Admin.PngNoTemplate"));
+            return;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null) return;
+        try
+        {
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = L.T("Admin.PngDialogTitle"),
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType("PNG") { Patterns = ["*.png"], AppleUniformTypeIdentifiers = ["public.png"], MimeTypes = ["image/png"] }],
+            });
+            if (files.Count == 0)
+                return;
+
+            var imported = _templateStore.ImportPng(files[0].Path.LocalPath);
+            if (asOverlay)
+                _templateStore.SetOverlayPng(templateId, imported);
+            else
+                _templateStore.SetBackgroundPng(templateId, imported);
+            ShowPngStatus(L.T("Admin.PngLoaded"));
+        }
+        catch (Exception ex)
+        {
+            ShowPngStatus(L.F("Admin.PngFailed", ex.Message));
+        }
+    }
+
+    private void ShowPngStatus(string text)
+    {
+        PngStatusText.Text = text;
+        PngStatusText.IsVisible = true;
+    }
+
+    private async void OnLoadOverlayPngClick(object? sender, RoutedEventArgs e) => await PickAndApplyPngAsync(asOverlay: true);
+    private async void OnLoadBackgroundPngClick(object? sender, RoutedEventArgs e) => await PickAndApplyPngAsync(asOverlay: false);
+
+    private void OnClearOverlayPngClick(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedTemplateId() is { } id)
+        {
+            _templateStore.SetOverlayPng(id, null);
+            ShowPngStatus(L.T("Admin.PngLoaded"));
+        }
+    }
+
+    private void OnClearBackgroundPngClick(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedTemplateId() is { } id)
+        {
+            _templateStore.SetBackgroundPng(id, null);
+            ShowPngStatus(L.T("Admin.PngLoaded"));
         }
     }
 

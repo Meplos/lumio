@@ -21,7 +21,7 @@ public static class BuiltInTemplates
             Name = Lumio.Core.Localization.L.T("Template.Postcard"),
             Width = 1800,
             Height = 1200,
-            BackgroundColorHex = "#12121E",
+            BackgroundColorHex = "#0A0A0A",
             Slots =
             [
                 new TemplateSlot
@@ -54,7 +54,7 @@ public static class BuiltInTemplates
                     X = 900,
                     Y = 1155,
                     FontSize = 24,
-                    ColorHex = "#A3A2BC",
+                    ColorHex = "#B8A878",
                     Bold = false,
                     Alignment = "Center"
                 }
@@ -71,7 +71,7 @@ public static class BuiltInTemplates
             Name = Lumio.Core.Localization.L.T("Template.Portrait"),
             Width = 1200,
             Height = 1800,
-            BackgroundColorHex = "#12121E",
+            BackgroundColorHex = "#0A0A0A",
             Slots =
             [
                 new TemplateSlot
@@ -104,7 +104,7 @@ public static class BuiltInTemplates
                     X = 600,
                     Y = 1745,
                     FontSize = 24,
-                    ColorHex = "#A3A2BC",
+                    ColorHex = "#B8A878",
                     Bold = false,
                     Alignment = "Center"
                 }
@@ -169,38 +169,43 @@ public static class BuiltInTemplates
     }
 
     /// <summary>
-    /// Canon Selphy 10x15 Doppelstreifen: 2 identische 3er-Streifen nebeneinander,
-    /// die man nach dem Druck in zwei 5x15 cm Streifen schneiden kann!
+    /// Canon Selphy 10x15 cm sheet (upright 1200x1800 px): two identical 5x15 cm strips side by side with the
+    /// four session photos repeated on both halves and a central cutting gap / guide.
     /// </summary>
     public static BoothTemplate CreateDoubleStripForSelphy()
     {
+        var slots = new List<TemplateSlot>();
+        var texts = new List<TemplateText>();
+        float[] photoTops = [60, 450, 840, 1230];
+        foreach (var stripLeft in new[] { 40f, 640f })
+        {
+            var centerX = stripLeft + 260f;
+            for (var i = 0; i < photoTops.Length; i++)
+            {
+                slots.Add(new TemplateSlot
+                {
+                    Index = i,
+                    X = stripLeft,
+                    Y = photoTops[i],
+                    Width = 520,
+                    Height = 360,
+                    CornerRadius = 12
+                });
+            }
+            texts.Add(new TemplateText { Text = "{EventName}", X = centerX, Y = 1695, FontSize = 38, ColorHex = "#222222", Bold = true, Alignment = "Center" });
+            texts.Add(new TemplateText { Text = "{Date}", X = centerX, Y = 1745, FontSize = 24, ColorHex = "#666666", Bold = false, Alignment = "Center" });
+        }
+
         return new BoothTemplate
         {
             Id = "double-strip-10x15",
             Name = Lumio.Core.Localization.L.T("Template.Strip"),
-            Width = 1800,
-            Height = 1200,
+            Width = 1200,
+            Height = 1800,
             BackgroundColorHex = "#FFFFFF",
-            Slots =
-            [
-                // Linker Streifen (Fotos 0, 1, 2)
-                new TemplateSlot { Index = 0, X = 50, Y = 50, Width = 780, Height = 310, CornerRadius = 8 },
-                new TemplateSlot { Index = 1, X = 50, Y = 380, Width = 780, Height = 310, CornerRadius = 8 },
-                new TemplateSlot { Index = 2, X = 50, Y = 710, Width = 780, Height = 310, CornerRadius = 8 },
-
-                // Rechter Streifen (Fotos 0, 1, 2 dupliziert zum Teilen)
-                new TemplateSlot { Index = 0, X = 970, Y = 50, Width = 780, Height = 310, CornerRadius = 8 },
-                new TemplateSlot { Index = 1, X = 970, Y = 380, Width = 780, Height = 310, CornerRadius = 8 },
-                new TemplateSlot { Index = 2, X = 970, Y = 710, Width = 780, Height = 310, CornerRadius = 8 }
-            ],
-            Texts =
-            [
-                new TemplateText { Text = "{EventName}", X = 440, Y = 1110, FontSize = 34, ColorHex = "#222222", Bold = true, Alignment = "Center" },
-                new TemplateText { Text = "{Date}", X = 440, Y = 1150, FontSize = 22, ColorHex = "#666666", Bold = false, Alignment = "Center" },
-
-                new TemplateText { Text = "{EventName}", X = 1360, Y = 1110, FontSize = 34, ColorHex = "#222222", Bold = true, Alignment = "Center" },
-                new TemplateText { Text = "{Date}", X = 1360, Y = 1150, FontSize = 22, ColorHex = "#666666", Bold = false, Alignment = "Center" }
-            ]
+            CutLineX = 600,
+            Slots = slots,
+            Texts = texts
         };
     }
 

@@ -1,0 +1,46 @@
+{
+  "Id": "single-10x15",
+  "Name": "4x6 postcard (1 single photo)",
+  "Width": 1800,
+  "Height": 1200,
+  "BackgroundColorHex": "#0A0A0A",
+  "BackgroundImagePath": null,
+  "OverlayImagePath": null,
+  "Slots": [
+    {
+      "Index": 0,
+      "X": 60,
+      "Y": 60,
+      "Width": 1680,
+      "Height": 980,
+      "CornerRadius": 18,
+      "RotationDegrees": 0,
+      "BorderWidth": 2,
+      "BorderColorHex": "#33FFFFFF"
+    }
+  ],
+  "Texts": [
+    {
+      "Text": "{EventName}",
+      "X": 900,
+      "Y": 1110,
+      "FontSize": 40,
+      "ColorHex": "#FFFFFF",
+      "FontName": "Outfit",
+      "Bold": true,
+      "Alignment": "Center"
+    },
+    {
+      "Text": "{Date}",
+      "X": 900,
+      "Y": 1155,
+      "FontSize": 24,
+      "ColorHex": "#B8A878",
+      "FontName": "Outfit",
+      "Bold": false,
+      "Alignment": "Center"
+    }
+  ],
+  "CutLineX": null,
+  "RequiredPhotosCount": 1
+}

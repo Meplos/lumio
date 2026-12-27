@@ -29,6 +29,17 @@ public partial class MainWindow : Window
     private readonly PhotoCaptureWorkflow _workflow;
     private readonly TemplateStore _templateStore;
     private readonly SelphyPrintService _printService;
+    private readonly PrintQuotaService _printQuota;
+
+    private readonly DateTime _startedAt = DateTime.UtcNow;
+    private readonly AdminTapPolicy _adminTapPolicy;
+    private DateTime _lastInteractionUtc = DateTime.UtcNow;
+    private DispatcherTimer? _idleTimer;
+    private DispatcherTimer? _screensaverHaloTimer;
+    private int _selectedCopies = 1;
+    private bool _reviewCanPrint;
+    private bool _isReviewPrinting;
+    private bool _adminDialogOpen;
 
     private ICameraService? _activeCamera;
     private WriteableBitmap? _liveBitmap;
@@ -76,6 +87,9 @@ public partial class MainWindow : Window
         _workflow = workflow;
         _templateStore = templateStore ?? new TemplateStore();
         _printService = printService ?? new SelphyPrintService();
+        _printQuota = new PrintQuotaService();
+        _adminTapPolicy = new AdminTapPolicy(_startedAt);
+        _printQuota.Changed += (_, _) => Dispatcher.InvokeAsync(UpdateReviewPrintControls);
 
         _activeTemplate = _templateStore.GetById(_settingsService.Current.SelectedTemplateId)
                           ?? BuiltInTemplates.CreateSinglePhotoPostcard();
@@ -87,6 +101,8 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         Closing += OnClosing;
         SizeChanged += OnWindowSizeChanged;
+        PreviewMouseDown += (_, _) => _lastInteractionUtc = DateTime.UtcNow;
+        PreviewTouchDown += (_, _) => _lastInteractionUtc = DateTime.UtcNow;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -97,6 +113,8 @@ public partial class MainWindow : Window
         ShowUpdateBanner(UpdateChecker.AvailableUpdate);
         UpdateChecker.StartPeriodicCheck();
 
+        ResetIdleTimer();
+        StartIdleWatcher();
         await InitializeCameraAsync();
         StartFrameWatchdog();
 
@@ -340,20 +358,16 @@ public partial class MainWindow : Window
     {
         EventTitleText.Text = settings.EventName.ToUpperInvariant();
         LiveViewScaleTransform.ScaleX = settings.MirrorLiveView ? -1 : 1;
-        ModeVideoButton.Visibility = settings.EnableVideoMessages ? Visibility.Visible : Visibility.Collapsed;
-        if (!settings.EnableVideoMessages && _activeMode == BoothMode.VideoMessage)
-        {
-            _activeMode = BoothMode.SinglePhoto;
-            UpdateModeSelectorButtons();
-        }
+        UpdateModeSelectorButtons();
 
-        if (!string.Equals(_activeTemplate.Id, settings.SelectedTemplateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(_activeTemplate.Id, "single-10x15", StringComparison.OrdinalIgnoreCase) || string.Equals(_activeTemplate.Id, "single-10x15-portrait", StringComparison.OrdinalIgnoreCase))
         {
             _activeTemplate = _templateStore.GetById(settings.SelectedTemplateId) ?? BuiltInTemplates.CreateSinglePhotoPostcard();
             UpdateModeSelectorButtons();
         }
 
         UpdateCornerGalleryThumbnail();
+        UpdateReviewPrintControls();
     }
 
     private void OnSettingsChanged(object? sender, BoothSettings newSettings)
@@ -409,6 +423,24 @@ public partial class MainWindow : Window
 
     private void UpdateModeSelectorButtons()
     {
+        var settings = _settingsService.Current;
+        ModeSingleButton.Visibility = settings.EnableSinglePhoto ? Visibility.Visible : Visibility.Collapsed;
+        ModeQuadButton.Visibility = settings.EnableQuad ? Visibility.Visible : Visibility.Collapsed;
+        ModeStripButton.Visibility = settings.EnableDoubleStrip ? Visibility.Visible : Visibility.Collapsed;
+        ModeGifButton.Visibility = settings.EnableGif ? Visibility.Visible : Visibility.Collapsed;
+        ModeBoomerangButton.Visibility = settings.EnableBoomerang ? Visibility.Visible : Visibility.Collapsed;
+        ModeVideoButton.Visibility = settings.EnableVideoMessages ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!settings.IsModeEnabled(_activeMode))
+        {
+            if (settings.EnableSinglePhoto) SetTemplate("single-10x15");
+            else if (settings.EnableDoubleStrip) SetTemplate("double-strip-10x15");
+            else if (settings.EnableQuad) SetTemplate("quad-10x15");
+            else if (settings.EnableGif) { _activeMode = BoothMode.Gif; }
+            else if (settings.EnableBoomerang) { _activeMode = BoothMode.Boomerang; }
+            else if (settings.EnableVideoMessages) { _activeMode = BoothMode.VideoMessage; }
+        }
+
         var accentBrush = (Brush)FindResource("AccentBrush");
         var glassBorderBrush = (Brush)FindResource("GlassBorderBrush");
 
@@ -811,11 +843,77 @@ public partial class MainWindow : Window
         if (settings.GuestLooksEnabled)
             ShowLookBar(_lastResultJpeg, finalPath!);
 
-        // Auto-Print check
-        if (_settingsService.Current.AutoPrint)
+        // Auto-Print: always exactly one copy
+        if (_settingsService.Current.AutoPrint && _reviewCanPrint)
         {
-            TriggerDirectPrint();
+            _selectedCopies = 1;
+            UpdateReviewPrintControls();
+            _ = PrintCurrentPhotoAsync();
         }
+    }
+
+    // ==================== COPIES & QUOTA ====================
+
+    private int MaxCopiesAllowedNow()
+    {
+        var settings = _settingsService.Current;
+        var max = Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies);
+        if (!settings.PrintQuotaEnabled)
+            return max;
+        return Math.Min(max, _printQuota.Remaining(settings.PrintQuotaLimit));
+    }
+
+    private bool HasPrintQuotaLeft()
+    {
+        var settings = _settingsService.Current;
+        return !settings.PrintQuotaEnabled || _printQuota.Remaining(settings.PrintQuotaLimit) > 0;
+    }
+
+    private void UpdateReviewPrintControls()
+    {
+        if (ReviewGrid.Visibility != Visibility.Visible)
+            return;
+
+        var canPrint = _reviewCanPrint && HasPrintQuotaLeft();
+        var maxAllowed = _reviewCanPrint ? MaxCopiesAllowedNow() : 0;
+        if (_reviewCanPrint && maxAllowed > 0)
+            _selectedCopies = Math.Clamp(_selectedCopies, 1, maxAllowed);
+
+        PrintButton.Visibility = canPrint ? Visibility.Visible : Visibility.Collapsed;
+        CopiesPanel.Visibility = _reviewCanPrint && maxAllowed > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PrintButton.IsEnabled = canPrint && !_isReviewPrinting;
+        ReviewDoneButton.IsEnabled = !_isReviewPrinting;
+
+        if (_reviewCanPrint && maxAllowed <= 0)
+        {
+            PrintStatusFeedbackText.Text = L.T("Review.QuotaReached");
+            PrintStatusFeedbackText.Visibility = Visibility.Visible;
+        }
+
+        var copies = Math.Max(1, maxAllowed);
+        CopiesCountText.Text = _selectedCopies.ToString();
+        CopiesMinusButton.IsEnabled = _selectedCopies > 1 && !_isReviewPrinting;
+        CopiesPlusButton.IsEnabled = _selectedCopies < copies && !_isReviewPrinting;
+    }
+
+    private void OnCopiesMinusClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedCopies > 1)
+            _selectedCopies--;
+        _lastInteractionUtc = DateTime.UtcNow;
+        _reviewSecondsLeft = Math.Max(_reviewSecondsLeft, _settingsService.Current.ReviewSeconds);
+        UpdateReviewTimerText();
+        UpdateReviewPrintControls();
+    }
+
+    private void OnCopiesPlusClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedCopies < MaxCopiesAllowedNow())
+            _selectedCopies++;
+        _lastInteractionUtc = DateTime.UtcNow;
+        _reviewSecondsLeft = Math.Max(_reviewSecondsLeft, _settingsService.Current.ReviewSeconds);
+        UpdateReviewTimerText();
+        UpdateReviewPrintControls();
     }
 
     private void TriggerFlash()
@@ -852,12 +950,14 @@ public partial class MainWindow : Window
             }
             PrintButton.Visibility = Visibility.Collapsed;
             ReviewStatusTitleText.Text = L.T("Review.VideoSaved");
+            _reviewCanPrint = false;
         }
         else if (isGif)
         {
             _reviewGifPlayer.Play(filePath);
             PrintButton.Visibility = Visibility.Collapsed;
             ReviewStatusTitleText.Text = isBoomerang ? L.T("Review.BoomerangSaved") : L.T("Review.GifSaved");
+            _reviewCanPrint = false;
         }
         else
         {
@@ -876,9 +976,13 @@ public partial class MainWindow : Window
             ReviewImageControl.Source = bitmap;
             PrintButton.Visibility = Visibility.Visible;
             ReviewStatusTitleText.Text = L.T("Review.Saved");
+            _reviewCanPrint = true;
         }
 
+        _selectedCopies = 1;
+        PrintStatusFeedbackText.Visibility = Visibility.Collapsed;
         ReviewGrid.Visibility = Visibility.Visible;
+        UpdateReviewPrintControls();
 
         _reviewSecondsLeft = _settingsService.Current.ReviewSeconds;
         UpdateReviewTimerText();
@@ -887,6 +991,8 @@ public partial class MainWindow : Window
         _reviewTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _reviewTimer.Tick += (_, _) =>
         {
+            if (_isReviewPrinting)
+                return;
             _reviewSecondsLeft--;
             if (_reviewSecondsLeft <= 0)
             {
@@ -1047,32 +1153,69 @@ public partial class MainWindow : Window
 
     private void OnPrintPhotoClick(object sender, RoutedEventArgs e)
     {
-        TriggerDirectPrint();
+        _lastInteractionUtc = DateTime.UtcNow;
+        _reviewSecondsLeft = Math.Max(_reviewSecondsLeft, _settingsService.Current.ReviewSeconds);
+        UpdateReviewTimerText();
+        _ = PrintCurrentPhotoAsync();
     }
 
-    private async void TriggerDirectPrint()
+    private async Task PrintCurrentPhotoAsync()
     {
-        if (_lastResultJpeg is null)
+        if (_lastResultJpeg is null || _isReviewPrinting || !_reviewCanPrint)
             return;
 
-        PrintButton.IsEnabled = false;
+        var settings = _settingsService.Current;
+        var requested = Math.Clamp(_selectedCopies, 1, Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies));
+        if (settings.PrintQuotaEnabled)
+            requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
+        if (requested <= 0)
+        {
+            UpdateReviewPrintControls();
+            return;
+        }
+
+        _isReviewPrinting = true;
         PrintButtonLabelText.Text = L.T("Print.Printing");
         PrintStatusFeedbackText.Visibility = Visibility.Visible;
         PrintStatusFeedbackText.Text = L.T("Print.SendingSelphy");
+        UpdateReviewPrintControls();
 
+        var printed = 0;
+        string? error = null;
         try
         {
-            var printer = _settingsService.Current.SelectedPrinter;
-            await _printService.PrintPhotoAsync(_lastResultJpeg, printer, copies: 1, borderless: _settingsService.Current.BorderlessPrint);
-
-            PrintStatusFeedbackText.Text = L.T("Print.SentPrinter");
-            PrintButtonLabelText.Text = L.T("Print.Printed");
+            for (var i = 0; i < requested; i++)
+            {
+                // One sheet per call (double strip sheet = one print).
+                if (!_printQuota.CanPrint(1, settings.PrintQuotaLimit, settings.PrintQuotaEnabled))
+                    break;
+                await _printService.PrintPhotoAsync(_lastResultJpeg, settings.SelectedPrinter, copies: 1, borderless: settings.BorderlessPrint);
+                // Only accepted jobs are counted; a failed print never uses quota.
+                _printQuota.RecordPrintedSheets(1);
+                printed++;
+            }
         }
         catch (Exception ex)
         {
-            PrintStatusFeedbackText.Text = L.F("Print.Error", ex.Message);
+            error = ex.Message;
+        }
+        finally
+        {
+            _isReviewPrinting = false;
             PrintButtonLabelText.Text = L.T("Review.Print");
-            PrintButton.IsEnabled = true;
+            if (error is not null)
+                PrintStatusFeedbackText.Text = L.F("Print.Error", error);
+            else if (printed < requested)
+                PrintStatusFeedbackText.Text = L.F("Print.QuotaPartial", printed, requested);
+            else
+                PrintStatusFeedbackText.Text = L.T("Print.SentPrinter");
+            PrintStatusFeedbackText.Visibility = Visibility.Visible;
+            UpdateReviewPrintControls();
+            if (ReviewGrid.IsVisible)
+            {
+                _reviewSecondsLeft = Math.Max(_reviewSecondsLeft, _settingsService.Current.ReviewSeconds);
+                UpdateReviewTimerText();
+            }
         }
     }
 
@@ -1256,6 +1399,7 @@ public partial class MainWindow : Window
         PrintButtonLabelText.Text = L.T("Review.Print");
         PrintStatusFeedbackText.Visibility = Visibility.Collapsed;
         UpdateCornerGalleryThumbnail();
+        ResetIdleTimer();
     }
 
     // ==================== CORNER GALLERY & GALLERY VIEWER ====================
@@ -1264,6 +1408,15 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (!_settingsService.Current.EnableGallery)
+            {
+                _cornerGifPlayer.Stop();
+                CornerGalleryBorder.Visibility = Visibility.Collapsed;
+                if (GalleryOverlayGrid.Visibility == Visibility.Visible)
+                    OnCloseGalleryClick(null!, new RoutedEventArgs());
+                return;
+            }
+
             var photos = _storage.GetEventPhotos();
             if (photos.Count == 0)
             {
@@ -1307,6 +1460,8 @@ public partial class MainWindow : Window
 
     private void OnCornerGalleryClick(object sender, MouseButtonEventArgs e)
     {
+        if (!_settingsService.Current.EnableGallery)
+            return;
         _galleryPhotos = _storage.GetEventPhotos().ToList();
         if (_galleryPhotos.Count == 0)
             return;
@@ -1360,6 +1515,7 @@ public partial class MainWindow : Window
                 GalleryPrintButtonLabel.Text = L.T("Gallery.PrintSelphy");
             }
 
+            GalleryPrintButton.Visibility = (!isVideo && !isGif && HasPrintQuotaLeft()) ? Visibility.Visible : Visibility.Collapsed;
             GalleryIndexTitleText.Text = L.F(isVideo ? "Gallery.ItemVideo" : isGif ? "Gallery.ItemAnimation" : "Gallery.ItemPhoto", index + 1, _galleryPhotos.Count);
             GalleryPhotoInfoText.Text = Path.GetFileName(path);
             GalleryPrintStatusText.Visibility = Visibility.Collapsed;
@@ -1471,6 +1627,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        var currentSettings = _settingsService.Current;
+        if (!_printQuota.CanPrint(1, currentSettings.PrintQuotaLimit, currentSettings.PrintQuotaEnabled))
+        {
+            GalleryPrintButton.Visibility = Visibility.Collapsed;
+            GalleryPrintStatusText.Visibility = Visibility.Visible;
+            GalleryPrintStatusText.Text = L.T("Print.QuotaReachedShort");
+            return;
+        }
+
         GalleryPrintButton.IsEnabled = false;
         GalleryPrintButtonLabel.Text = L.T("Print.Printing");
         GalleryPrintStatusText.Visibility = Visibility.Visible;
@@ -1479,9 +1644,8 @@ public partial class MainWindow : Window
         try
         {
             var bytes = await File.ReadAllBytesAsync(path);
-            var printer = _settingsService.Current.SelectedPrinter;
-            await _printService.PrintPhotoAsync(bytes, printer, copies: 1, borderless: _settingsService.Current.BorderlessPrint);
-
+            await _printService.PrintPhotoAsync(bytes, currentSettings.SelectedPrinter, copies: 1, borderless: currentSettings.BorderlessPrint);
+            _printQuota.RecordPrintedSheets(1);
             GalleryPrintStatusText.Text = L.T("Print.SentSelphyOk");
             GalleryPrintButtonLabel.Text = L.T("Print.Printed");
         }
@@ -1490,6 +1654,10 @@ public partial class MainWindow : Window
             GalleryPrintStatusText.Text = L.F("Print.Error", ex.Message);
             GalleryPrintButtonLabel.Text = L.T("Gallery.PrintSelphy");
             GalleryPrintButton.IsEnabled = true;
+        }
+        finally
+        {
+            GalleryPrintButton.Visibility = HasPrintQuotaLeft() ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
@@ -1514,13 +1682,18 @@ public partial class MainWindow : Window
         aboutDialog.ShowDialog();
     }
 
-    private void OnAdminLockClick(object sender, RoutedEventArgs e)
+    private void OnAdminTapZoneClick(object sender, MouseButtonEventArgs e)
     {
+        _lastInteractionUtc = DateTime.UtcNow;
+        if (!_adminTapPolicy.RegisterTap(DateTime.UtcNow))
+            return;
+        e.Handled = true;
         OpenAdminMenu();
     }
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        _lastInteractionUtc = DateTime.UtcNow;
         // Secret shortcut: Esc or Ctrl+A opens Admin PIN dialog
         if (e.Key == Key.Escape || (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
         {
@@ -1542,8 +1715,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OpenAdminMenu()
+    private async void OpenAdminMenu()
     {
+        if (_adminDialogOpen)
+            return;
+        HideScreensaver();
+        _adminDialogOpen = true;
+        ResetIdleTimer();
+
         var pinDialog = new AdminPinDialog(_settingsService.Current.AdminPin)
         {
             Owner = this,
@@ -1551,7 +1730,7 @@ public partial class MainWindow : Window
 
         if (pinDialog.ShowDialog() == true && pinDialog.IsAuthenticated)
         {
-            var adminDashboard = new AdminDashboardDialog(_settingsService, _storage, _templateStore, _printService, _cameraManager)
+            var adminDashboard = new AdminDashboardDialog(_settingsService, _storage, _templateStore, _printService, _cameraManager, _printQuota)
             {
                 Owner = this,
             };
@@ -1560,9 +1739,85 @@ public partial class MainWindow : Window
 
             if (adminDashboard.ExitRequested)
             {
+                _adminDialogOpen = false;
                 Close();
+                return;
             }
+
+            if (_activeMode == BoothMode.SinglePhoto) SetTemplate(_settingsService.Current.SelectedTemplateId);
+            else if (_activeMode == BoothMode.CollageStrip) SetTemplate("double-strip-10x15");
+            else if (_activeMode == BoothMode.CollageQuad) SetTemplate("quad-10x15");
+            UpdateModeSelectorButtons();
+            UpdateCornerGalleryThumbnail();
+            UpdateReviewPrintControls();
         }
+
+        _adminDialogOpen = false;
+        ResetIdleTimer();
+    }
+
+
+    // ==================== IDLE SCREENSAVER (90 s) ====================
+
+    private void ResetIdleTimer() => _lastInteractionUtc = DateTime.UtcNow;
+
+    private bool IsOperationInProgress() =>
+        _adminDialogOpen
+        || _isReviewPrinting
+        || _isCapturing
+        || !IdleOverlayGrid.IsVisible
+        || ReviewGrid.IsVisible
+        || GalleryOverlayGrid.IsVisible
+        || CountdownOverlayGrid.Visibility == Visibility.Visible
+        || VideoRecordingOverlayGrid.Visibility == Visibility.Visible;
+
+    private void StartIdleWatcher()
+    {
+        if (_idleTimer is not null)
+            return;
+        _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _idleTimer.Tick += (_, _) =>
+        {
+            if (ScreensaverGrid.Visibility == Visibility.Visible)
+                return;
+            if (ScreensaverPolicy.ShouldShow(DateTime.UtcNow - _lastInteractionUtc, IsOperationInProgress()))
+                ShowScreensaver();
+        };
+        _idleTimer.Start();
+    }
+
+    private void ShowScreensaver()
+    {
+        if (ScreensaverGrid.Visibility == Visibility.Visible)
+            return;
+        ScreensaverGrid.Visibility = Visibility.Visible;
+        var start = Environment.TickCount64;
+        if (_screensaverHaloTimer is null)
+        {
+            _screensaverHaloTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+            _screensaverHaloTimer.Tick += (_, _) =>
+            {
+                if (ScreensaverGrid.Visibility != Visibility.Visible)
+                    return;
+                var t = (Environment.TickCount64 - start) / 1000.0;
+                ScreensaverHaloOuter.Opacity = 0.45 + 0.20 * Math.Sin(t * 0.7);
+                ScreensaverHaloInner.Opacity = 0.35 + 0.25 * Math.Sin(t * 1.1 + 1.3);
+            };
+        }
+        _screensaverHaloTimer.Start();
+    }
+
+    private void HideScreensaver()
+    {
+        ScreensaverGrid.Visibility = Visibility.Collapsed;
+        _screensaverHaloTimer?.Stop();
+        ResetIdleTimer();
+    }
+
+    private void OnScreensaverDismiss(object sender, MouseButtonEventArgs e)
+    {
+        HideScreensaver();
+        e.Handled = true;
     }
 
     private async void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -1572,6 +1827,8 @@ public partial class MainWindow : Window
         _cornerGifPlayer.Dispose();
 
         _frameWatchdogTimer?.Stop();
+        _idleTimer?.Stop();
+        _screensaverHaloTimer?.Stop();
         _reconnectCts?.Cancel();
 
         if (_activeCamera is not null)

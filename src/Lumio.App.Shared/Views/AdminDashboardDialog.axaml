@@ -68,17 +68,12 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="8" />
-                                            <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
 
                                         <Button Grid.Column="0" CornerRadius="12" Padding="10" Click="OnOpenFolderClick">
                                             <TextBlock Text="{l:Tr Admin.OpenPhotos}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                         </Button>
-                                        <Button Grid.Column="2" CornerRadius="12" Padding="10" Click="OnAboutClick">
-                                            <TextBlock Text="{l:Tr Admin.Info}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                        </Button>
-                                        <Button Grid.Column="4" CornerRadius="12" Padding="10" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnExitAppClick">
+                                        <Button Grid.Column="2" CornerRadius="12" Padding="10" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnExitAppClick">
                                             <TextBlock Text="{l:Tr Admin.Quit}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                         </Button>
                                     </Grid>
@@ -283,11 +278,43 @@
                     <ScrollViewer Margin="0,10,-6,0" Padding="0,0,6,0">
                         <StackPanel Spacing="14">
 
-                            <!-- Template Selection -->
+                            <!-- Template Selection & PNG upload -->
                             <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="14" Padding="16">
                                 <StackPanel Spacing="8">
                                     <TextBlock Text="{l:Tr Admin.Layout}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
                                     <ComboBox x:Name="TemplateSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="10" />
+                                    <TextBlock Text="{l:Tr Admin.PngSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,8,0,0" />
+                                    <TextBlock Text="{l:Tr Admin.PngHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <WrapPanel>
+                                        <Button Content="{l:Tr Admin.LoadOverlayPng}" CornerRadius="10" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
+                                        <Button Content="{l:Tr Admin.LoadBackgroundPng}" CornerRadius="10" Padding="12,8" Margin="0,0,8,8" Click="OnLoadBackgroundPngClick" />
+                                        <Button Content="{l:Tr Admin.ClearOverlayPng}" CornerRadius="10" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
+                                        <Button Content="{l:Tr Admin.ClearBackgroundPng}" CornerRadius="10" Padding="12,8" Margin="0,0,8,8" Click="OnClearBackgroundPngClick" />
+                                    </WrapPanel>
+                                    <TextBlock x:Name="PngStatusText" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Guest photo modes -->
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="14" Padding="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{l:Tr Admin.ModesSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                                    <TextBlock Text="{l:Tr Admin.ModesHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" />
+                                    <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" />
+                                    <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" />
+                                    <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" />
+                                    <CheckBox x:Name="ModeBoomerangCheckBox" Content="{l:Tr Admin.ModeBoomerang}" />
+                                    <CheckBox x:Name="ModeVideoCheckBox" Content="{l:Tr Admin.ModeVideo}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Gallery -->
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="14" Padding="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{l:Tr Admin.GallerySection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                                    <CheckBox x:Name="EnableGalleryCheckBox" Content="{l:Tr Admin.EnableGallery}" />
+                                    <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
                                 </StackPanel>
                             </Border>
 
@@ -331,10 +358,13 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <CheckBox x:Name="EnableVideoMessagesCheckBox" Content="{l:Tr Admin.EnableVideo}" Margin="0,8,0,0" />
                                     <StackPanel Spacing="4" Margin="0,4,0,0">
                                         <TextBlock Text="{l:Tr Admin.VideoMax}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                         <NumericUpDown x:Name="VideoDurationUpDown" Minimum="5" Maximum="120" Value="20" CornerRadius="10" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,4,0,0">
+                                        <TextBlock Text="{l:Tr Admin.MaxCopies}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <NumericUpDown x:Name="MaxCopiesUpDown" Minimum="1" Maximum="10" Value="2" CornerRadius="10" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -356,6 +386,22 @@
                                                TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <CheckBox x:Name="AutoPrintCheckBox" Content="{l:Tr Admin.AutoPrint}" Margin="0,4,0,0" />
                                     <CheckBox x:Name="BorderlessPrintCheckBox" Content="{l:Tr Admin.Borderless}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Global print quota -->
+                            <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="14" Padding="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{l:Tr Admin.QuotaSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                                    <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" />
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{l:Tr Admin.QuotaLimit}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <ComboBox x:Name="QuotaLimitComboBox" HorizontalAlignment="Stretch" CornerRadius="10" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="QuotaStatusText" Text="" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" />
+                                    <TextBlock Text="{l:Tr Admin.QuotaHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <Button Content="{l:Tr Admin.QuotaReset}" CornerRadius="10" Padding="12,8" HorizontalAlignment="Left" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnResetQuotaClick" />
+                                    <TextBlock x:Name="QuotaResetStatusText" Text="" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
                                 </StackPanel>
                             </Border>
 
@@ -472,6 +518,30 @@
 
                 <Button Grid.Column="0" Content="{l:Tr Common.Cancel}" CornerRadius="14" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnCloseClick" />
                 <Button Grid.Column="2" Content="{l:Tr Admin.Save}" Background="{StaticResource AccentGradientBrush}" Foreground="White" FontWeight="Bold" CornerRadius="14" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnSaveClick" />
+            </Grid>
+
+            <!-- Quota reset confirmation (keeps the admin dashboard open) -->
+            <Grid x:Name="QuotaResetConfirmOverlay"
+                  Grid.Row="0" Grid.RowSpan="4"
+                  IsVisible="False"
+                  Background="#E6080808">
+                <Border Background="{StaticResource SurfaceBrush}"
+                        BorderBrush="{StaticResource AccentBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="20"
+                        Padding="24"
+                        MaxWidth="460"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="{l:Tr Admin.QuotaResetConfirmTitle}" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" />
+                        <TextBlock Text="{l:Tr Admin.QuotaResetConfirm}" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,12,*">
+                            <Button Grid.Column="0" Content="{l:Tr Common.Cancel}" CornerRadius="12" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnQuotaResetCancelClick" />
+                            <Button Grid.Column="2" Content="{l:Tr Admin.QuotaReset}" CornerRadius="12" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnQuotaResetConfirmClick" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Border>

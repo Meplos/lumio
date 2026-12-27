@@ -1,0 +1,143 @@
+{
+  "Id": "double-strip-10x15",
+  "Name": "Selphy double photo strip (2x 3-photo strip)",
+  "Width": 1200,
+  "Height": 1800,
+  "BackgroundColorHex": "#FFFFFF",
+  "BackgroundImagePath": null,
+  "OverlayImagePath": null,
+  "Slots": [
+    {
+      "Index": 0,
+      "X": 40,
+      "Y": 60,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 1,
+      "X": 40,
+      "Y": 450,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 2,
+      "X": 40,
+      "Y": 840,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 3,
+      "X": 40,
+      "Y": 1230,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 0,
+      "X": 640,
+      "Y": 60,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 1,
+      "X": 640,
+      "Y": 450,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 2,
+      "X": 640,
+      "Y": 840,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    },
+    {
+      "Index": 3,
+      "X": 640,
+      "Y": 1230,
+      "Width": 520,
+      "Height": 360,
+      "CornerRadius": 12,
+      "RotationDegrees": 0,
+      "BorderWidth": 0,
+      "BorderColorHex": "#FFFFFF"
+    }
+  ],
+  "Texts": [
+    {
+      "Text": "{EventName}",
+      "X": 300,
+      "Y": 1695,
+      "FontSize": 38,
+      "ColorHex": "#222222",
+      "FontName": "Outfit",
+      "Bold": true,
+      "Alignment": "Center"
+    },
+    {
+      "Text": "{Date}",
+      "X": 300,
+      "Y": 1745,
+      "FontSize": 24,
+      "ColorHex": "#666666",
+      "FontName": "Outfit",
+      "Bold": false,
+      "Alignment": "Center"
+    },
+    {
+      "Text": "{EventName}",
+      "X": 900,
+      "Y": 1695,
+      "FontSize": 38,
+      "ColorHex": "#222222",
+      "FontName": "Outfit",
+      "Bold": true,
+      "Alignment": "Center"
+    },
+    {
+      "Text": "{Date}",
+      "X": 900,
+      "Y": 1745,
+      "FontSize": 24,
+      "ColorHex": "#666666",
+      "FontName": "Outfit",
+      "Bold": false,
+      "Alignment": "Center"
+    }
+  ],
+  "CutLineX": 600,
+  "RequiredPhotosCount": 4
+}

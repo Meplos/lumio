@@ -3,23 +3,23 @@
               x:Class="Lumio.App.Avalonia.App"
               RequestedThemeVariant="Dark">
     <Application.Resources>
-        <!-- Design Tokens matching Lumio Dark-Glassmorphism Theme -->
-        <SolidColorBrush x:Key="BackgroundBrush" Color="#0B0B14" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#161626" />
-        <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#222238" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#33334D" />
-        <SolidColorBrush x:Key="GlassBorderBrush" Color="#44FFFFFF" />
-        <SolidColorBrush x:Key="GlassBrush" Color="#331A1A2E" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#FF3D9A" />
-        <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FF5E62" />
-        <SolidColorBrush x:Key="SuccessBrush" Color="#10B981" />
+        <!-- Design Tokens: elegant black & gold -->
+        <SolidColorBrush x:Key="BackgroundBrush" Color="#080808" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#121212" />
+        <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#1C1914" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#332A18" />
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#33D4AF37" />
+        <SolidColorBrush x:Key="GlassBrush" Color="#9914120C" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#D4AF37" />
+        <SolidColorBrush x:Key="AccentOrangeBrush" Color="#E8C56A" />
+        <SolidColorBrush x:Key="SuccessBrush" Color="#D4AF37" />
         <SolidColorBrush x:Key="DangerBrush" Color="#EF4444" />
         <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#9CA3AF" />
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B8AD94" />
 
         <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Color="#FF5E62" Offset="0.0" />
-            <GradientStop Color="#FF3D9A" Offset="1.0" />
+            <GradientStop Color="#8C6A1F" Offset="0.0" />
+            <GradientStop Color="#D4AF37" Offset="1.0" />
         </LinearGradientBrush>
 
         <!-- Avalonia 12 draws a blue line under the selected tab; the gradient tab already marks it -->
@@ -37,17 +37,17 @@
             <Setter Property="Padding" Value="12,8" />
         </Style>
         <Style Selector="ComboBox:pointerover /template/ Border#Background">
-            <Setter Property="Background" Value="#2A2A44" />
+            <Setter Property="Background" Value="#2A2317" />
             <Setter Property="BorderBrush" Value="{StaticResource AccentOrangeBrush}" />
         </Style>
         <Style Selector="ComboBox /template/ Border#PopupBorder">
-            <Setter Property="Background" Value="#161628" />
+            <Setter Property="Background" Value="#12100C" />
             <Setter Property="BorderBrush" Value="{StaticResource AccentOrangeBrush}" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="CornerRadius" Value="12" />
         </Style>
         <Style Selector="ComboBoxItem">
-            <Setter Property="Background" Value="#161628" />
+            <Setter Property="Background" Value="#12100C" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Padding" Value="14,10" />
             <Setter Property="FontSize" Value="14" />
