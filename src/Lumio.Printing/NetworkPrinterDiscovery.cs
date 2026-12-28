@@ -32,6 +32,12 @@ public static class NetworkPrinterDiscovery
 
     public static bool TryGetUri(string printerName, out Uri uri) => Printers.TryGetValue(printerName, out uri!);
 
+    internal static void ResetForTests()
+    {
+        Printers.Clear();
+        _lastScan = DateTime.MinValue;
+    }
+
     public static async Task ScanAsync(CancellationToken cancellationToken = default)
     {
         if (Interlocked.CompareExchange(ref _scanning, 1, 0) != 0)
@@ -142,7 +148,7 @@ public static class NetworkPrinterDiscovery
     }
 
     /// <summary>Collects PTR / SRV / TXT / A records of one response and registers the printer(s) in it.</summary>
-    private static void ParseResponse(byte[] packet, IPAddress sender)
+    internal static void ParseResponse(byte[] packet, IPAddress sender)
     {
         if (packet.Length < 12)
             return;

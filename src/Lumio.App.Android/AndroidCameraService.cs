@@ -205,8 +205,9 @@ public sealed class AndroidCameraService : ICameraService
             var targetId = req;
             if (req.StartsWith("camera:", StringComparison.OrdinalIgnoreCase))
             {
-                var parts = req.Split(':');
-                if (parts.Length >= 3) targetId = parts[2];
+                var parts = req.Split(':', 3);
+                if (parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]))
+                    targetId = parts[2];
             }
 
             if (cameraIds.Contains(targetId))

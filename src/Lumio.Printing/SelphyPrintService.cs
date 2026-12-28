@@ -43,25 +43,16 @@ public sealed class SelphyPrintService
     public static IReadOnlyList<PrinterDeviceInfo> GetInstalledPrinters(bool forceRefresh = false)
     {
         if (CustomPrinterDiscovery?.Invoke() is { } customList)
-            return WithSimulatedPrinter(customList);
+            return customList;
 
         var network = NetworkPrinterDiscovery.GetPrinters().Keys
             .Select(name => new PrinterDeviceInfo(name, IsSelphyName(name), false));
-        var printers = GetSystemPrinters(forceRefresh)
+        return GetSystemPrinters(forceRefresh)
             .Concat(network)
             .OrderByDescending(p => p.IsSelphy)
             .ThenByDescending(p => p.IsDefault)
-            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase);
-        return WithSimulatedPrinter(printers);
-    }
-
-    /// <summary>Adds the built-in virtual Selphy last, so a real installed/network Selphy always comes first.</summary>
-    private static IReadOnlyList<PrinterDeviceInfo> WithSimulatedPrinter(IEnumerable<PrinterDeviceInfo> printers)
-    {
-        var list = printers.ToList();
-        if (!list.Any(p => SimulatedSelphyPrinter.IsSimulatedPrinter(p.Name)))
-            list.Add(new PrinterDeviceInfo(SimulatedSelphyPrinter.PrinterName, true, false));
-        return list;
+            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private static IReadOnlyList<PrinterDeviceInfo> GetSystemPrinters(bool forceRefresh)
@@ -221,20 +212,6 @@ public sealed class SelphyPrintService
         if (string.IsNullOrWhiteSpace(target))
             return new PrinterStatus(PrinterStatusKind.Unavailable, "No printer");
 
-        if (SimulatedSelphyPrinter.IsSimulatedPrinter(target))
-        {
-            var simulated = SimulatedSelphyPrinter.Instance.GetStatus();
-            return simulated.Fault switch
-            {
-                SimulatedPrinterFault.Offline or SimulatedPrinterFault.CoverOpen =>
-                    new PrinterStatus(PrinterStatusKind.Unavailable, simulated.Fault.ToString()),
-                SimulatedPrinterFault.PaperJam => new PrinterStatus(PrinterStatusKind.PaperJam),
-                _ when simulated.PaperRemaining <= 0 => new PrinterStatus(PrinterStatusKind.PaperOut),
-                _ when simulated.InkRemaining <= 0 => new PrinterStatus(PrinterStatusKind.Unavailable, "Ink empty"),
-                _ => PrinterStatus.Ready,
-            };
-        }
-
         if (target.EndsWith(NetworkPrinterDiscovery.NameSuffix, StringComparison.Ordinal)
             && !NetworkPrinterDiscovery.TryGetUri(target, out _))
             return new PrinterStatus(PrinterStatusKind.Unavailable, "Printer not found in network");
@@ -359,12 +336,6 @@ public sealed class SelphyPrintService
         if (string.IsNullOrWhiteSpace(targetPrinter))
         {
             throw new InvalidOperationException(Lumio.Core.Localization.L.T("Print.NoPrinter"));
-        }
-
-        if (SimulatedSelphyPrinter.IsSimulatedPrinter(targetPrinter))
-        {
-            await SimulatedSelphyPrinter.Instance.PrintPhotoAsync(jpegData, copies, borderless, cancellationToken).ConfigureAwait(false);
-            return;
         }
 
         if (CustomPrintHandler is not null)

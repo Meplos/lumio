@@ -68,6 +68,14 @@ public class MainActivity : AvaloniaMainActivity
             var ptpConnected = AndroidNikonPtpCamera.IsDeviceConnected(this);
             global::Android.Util.Log.Info("Lumio", $"Camera factory: backend={settings.CameraBackend}, device={deviceId}, uvc={uvcConnected}, ptp={ptpConnected}");
 
+            // An explicitly selected built-in tablet camera must always win over USB devices.
+            // This keeps front/back tablet cameras usable for testing/simulation even when an external
+            // camera is still plugged in (and avoids being redirected to a stale external device).
+            if (deviceId?.StartsWith("camera:", System.StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return new AndroidCameraService(this, settings);
+            }
+
             // An explicitly selected USB camera wins while it is plugged in
             if (deviceId?.StartsWith("uvc:", System.StringComparison.OrdinalIgnoreCase) == true && uvcConnected)
             {

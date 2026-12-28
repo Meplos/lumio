@@ -74,7 +74,7 @@ public sealed class BoothSettings
     /// <summary>How long the result stays on screen before returning to the start screen.</summary>
     public int ReviewSeconds { get; set; } = 12;
 
-    public CameraBackend CameraBackend { get; set; } = CameraBackend.Webcam;
+    public CameraBackend CameraBackend { get; set; } = CameraBackend.Simulated;
 
     /// <summary>Windows device id of the selected webcam; <c>null</c> = first available.</summary>
     public string? WebcamDeviceId { get; set; }
@@ -156,10 +156,13 @@ public sealed class BoothSettings
     /// <summary>Whether guests can open the event gallery (photos are always saved locally).</summary>
     public bool EnableGallery { get; set; } = false;
 
-    /// <summary>Global print quota; the counter itself lives in <see cref="Lumio.Core.Storage.PrintQuotaService"/>.</summary>
-    public bool PrintQuotaEnabled { get; set; } = false;
+    /// <summary>
+    /// Kept for backwards compatibility with older settings files. The configured print limit
+    /// (100 / 200 / 300 / 400) is always enforced until the admin resets the counter.
+    /// </summary>
+    public bool PrintQuotaEnabled { get; set; } = true;
 
-    /// <summary>Total sheets allowed when the quota is enabled: one of 100, 200, 300 or 400.</summary>
+    /// <summary>Total sheets allowed per counter cycle: one of 100, 200, 300 or 400.</summary>
     public int PrintQuotaLimit { get; set; } = DefaultPrintQuota;
 
     /// <summary>Whether to embed the admin's own logo in a corner of captured photos.</summary>
@@ -216,7 +219,7 @@ public sealed class BoothSettings
             DeletePin = null;
 
         if (!Enum.IsDefined(CameraBackend))
-            CameraBackend = CameraBackend.Webcam;
+            CameraBackend = CameraBackend.Simulated;
 
         // Lumio <= 1.1.8 only knew "Nikon" – it is now the generic DSLR backend.
         if (CameraBackend == CameraBackend.Nikon)
@@ -231,6 +234,7 @@ public sealed class BoothSettings
         MaxPrintCopiesPerSession = Math.Clamp(MaxPrintCopiesPerSession, MinPrintCopies, MaxPrintCopies);
         if (!PrintQuotaOptions.Contains(PrintQuotaLimit))
             PrintQuotaLimit = PrintQuotaOptions.OrderBy(option => Math.Abs(option - PrintQuotaLimit)).First();
+        PrintQuotaEnabled = true;
         CameraControl.Normalize();
     }
 
@@ -259,7 +263,7 @@ public sealed class BoothSettings
 
     /// <summary>True when the global print quota is active and no sheet is left.</summary>
     public bool IsPrintQuotaReached(int printedSheets) =>
-        PrintQuotaEnabled && printedSheets >= PrintQuotaLimit;
+        printedSheets >= PrintQuotaLimit;
 }
 
 /// <summary>

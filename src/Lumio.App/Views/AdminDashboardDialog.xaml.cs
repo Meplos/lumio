@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
@@ -63,6 +63,15 @@ public partial class AdminDashboardDialog : Window
     private int _editingSlotIndex;
     private double _framePreviewScale = 1.0;
     private bool _updatingFrameEditor;
+    private bool _updatingCameraSelection;
+    private bool _useSimulatedCamera;
+    private readonly SemaphoreSlim _previewGate = new(1, 1);
+    private ICameraService? _previewCamera;
+    private bool _previewCameraOwned;
+    private int _previewVersion;
+    private int _previewRendering;
+    private long _previewLastRenderTicks;
+    private WriteableBitmap? _previewBitmap;
     private string? _customLogoPath;
     private readonly List<Border> _frameSlotBorders = [];
 
@@ -85,6 +94,11 @@ public partial class AdminDashboardDialog : Window
         _printService = printService ?? new SelphyPrintService();
         _cameraManager = cameraManager;
         _printQuota = printQuota ?? new PrintQuotaService();
+        _updatingCameraSelection = true;
+        _useSimulatedCamera = _settingsService.Current.CameraBackend == CameraBackend.Simulated;
+        SimulationCameraCheckBox.IsChecked = _useSimulatedCamera;
+        UpdateSimulationCameraUi();
+        _updatingCameraSelection = false;
         _selectedFrameId = _frameStore.GetById(_settingsService.Current.SelectedFrameId, FrameCategory.Classic)?.Id;
         _selectedStripFrameId = _frameStore.GetById(_settingsService.Current.SelectedStripFrameId, FrameCategory.Strip)?.Id;
         var configuredLogo = _settingsService.Current.CustomLogoPath;
@@ -106,16 +120,11 @@ public partial class AdminDashboardDialog : Window
 
     private void PopulateInitialDropdowns()
     {
-        // 1. Instant camera options
-        var initialCams = new List<CameraOptionItem>
-        {
-            new(L.T("Camera.TestCamera"), CameraBackend.Simulated, null),
-            new(L.T("Camera.DslrOptionWindows"), CameraBackend.Dslr, null),
-        };
-        CameraSelectionComboBox.ItemsSource = initialCams;
-        CameraSelectionComboBox.SelectedItem = _settingsService.Current.CameraBackend == CameraBackend.Simulated
-            ? initialCams[0]
-            : initialCams[1];
+        // 1. Connected cameras are listed only after discovery (no fake/disconnected entries)
+        _updatingCameraSelection = true;
+        CameraSelectionComboBox.ItemsSource = Array.Empty<CameraOptionItem>();
+        CameraSelectionComboBox.SelectedItem = null;
+        _updatingCameraSelection = false;
 
         // 2. Instant printer placeholder
         var currentPrinter = _settingsService.Current.SelectedPrinter;
@@ -130,8 +139,10 @@ public partial class AdminDashboardDialog : Window
         UsbDrivesComboBox.SelectedIndex = 0;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        await PopulateCameraOptionsAsync();
+        await UpdateCameraPreviewAsync();
         _ = ScanHardwareAsync();
 
         // Auto-refresh USB, Camera, Printer and DSLR every 3 seconds while Admin menu is open
@@ -148,6 +159,7 @@ public partial class AdminDashboardDialog : Window
         _hardwareScanTimer?.Stop();
         _hardwareScanTimer = null;
         _printQuota.Changed -= OnPrintQuotaChanged;
+        DetachCameraPreview();
     }
 
     private async void OnRefreshHardwareClick(object sender, RoutedEventArgs e)
@@ -194,7 +206,6 @@ public partial class AdminDashboardDialog : Window
         EnableGalleryCheckBox.IsChecked = current.EnableGallery;
         VideoDurationTextBox.Text = current.VideoMessageDurationSeconds.ToString();
         MaxCopiesTextBox.Text = current.MaxPrintCopiesPerSession.ToString();
-        QuotaEnabledCheckBox.IsChecked = current.PrintQuotaEnabled;
         QuotaLimitComboBox.ItemsSource = BoothSettings.PrintQuotaOptions.Cast<object>().ToList();
         QuotaLimitComboBox.SelectedItem = current.PrintQuotaLimit;
         UpdateQuotaStatus();
@@ -216,16 +227,18 @@ public partial class AdminDashboardDialog : Window
     {
         try
         {
-            var webcams = await WebcamCamera.FindDevicesAsync();
-            var options = new List<CameraOptionItem>
+            var options = new List<CameraOptionItem>();
+            try
             {
-                new(L.T("Camera.TestCamera"), CameraBackend.Simulated, null),
-                new(L.T("Camera.DslrOptionWindows"), CameraBackend.Dslr, null),
-            };
-
-            foreach (var cam in webcams)
+                var webcams = await WebcamCamera.FindDevicesAsync();
+                foreach (var cam in webcams)
+                {
+                    options.Add(new($"🎥 {cam.Name}", CameraBackend.Webcam, cam.Id));
+                }
+            }
+            catch (Exception ex)
             {
-                options.Add(new($"🎥 {cam.Name}", CameraBackend.Webcam, cam.Id));
+                System.Diagnostics.Debug.WriteLine($"Webcam discovery error: {ex.Message}");
             }
 
             var currentOptions = CameraSelectionComboBox.ItemsSource as IReadOnlyList<CameraOptionItem>
@@ -244,38 +257,282 @@ public partial class AdminDashboardDialog : Window
                 }
             }
 
-            if (!changed && CameraSelectionComboBox.SelectedItem is CameraOptionItem)
+            if (!changed && currentOptions is not null)
             {
+                UpdateCameraDetectionStatus(options.Count);
                 return;
             }
 
             var selectedItem = CameraSelectionComboBox.SelectedItem as CameraOptionItem;
-            CameraSelectionComboBox.ItemsSource = options;
+            _updatingCameraSelection = true;
+            try
+            {
+                CameraSelectionComboBox.ItemsSource = options;
 
-            var current = _settingsService.Current;
-            CameraOptionItem? matching = null;
-            if (selectedItem is not null)
-            {
-                matching = options.FirstOrDefault(o => o.Backend == selectedItem.Backend && o.DeviceId == selectedItem.DeviceId);
-            }
-            if (matching is null && current.CameraBackend == CameraBackend.Webcam && current.WebcamDeviceId is not null)
-            {
-                matching = options.FirstOrDefault(o => o.Backend == CameraBackend.Webcam && o.DeviceId == current.WebcamDeviceId);
-            }
-            matching ??= options.FirstOrDefault(o => o.Backend == current.CameraBackend);
-            if (matching is null && (current.CameraBackend == CameraBackend.Nikon || current.CameraBackend == CameraBackend.Dslr))
-            {
-                matching = options.FirstOrDefault(o => o.Backend == CameraBackend.Dslr);
-            }
-            matching ??= options.FirstOrDefault();
+                var current = _settingsService.Current;
+                CameraOptionItem? matching = null;
+                if (selectedItem is not null)
+                {
+                    matching = options.FirstOrDefault(o => o.Backend == selectedItem.Backend && o.DeviceId == selectedItem.DeviceId);
+                }
+                if (matching is null && current.CameraBackend == CameraBackend.Webcam && current.WebcamDeviceId is not null)
+                {
+                    matching = options.FirstOrDefault(o => o.Backend == CameraBackend.Webcam && o.DeviceId == current.WebcamDeviceId);
+                }
+                matching ??= options.FirstOrDefault(o => o.Backend == current.CameraBackend);
+                if (matching is null && (current.CameraBackend == CameraBackend.Nikon || current.CameraBackend == CameraBackend.Dslr))
+                {
+                    matching = options.FirstOrDefault(o => o.Backend == CameraBackend.Dslr);
+                }
+                matching ??= options.FirstOrDefault();
 
-            CameraSelectionComboBox.SelectedItem = matching;
-            CameraDetectionStatusText.Text = L.F("Admin.CameraSourcesCount", options.Count - 1);
+                CameraSelectionComboBox.SelectedItem = matching;
+            }
+            finally
+            {
+                _updatingCameraSelection = false;
+            }
+            UpdateCameraDetectionStatus(options.Count);
+            _ = UpdateCameraPreviewAsync();
         }
         catch (Exception ex)
         {
             CameraDetectionStatusText.Text = L.F("Admin.CameraDetectionError", ex.Message);
         }
+    }
+
+    private void UpdateCameraDetectionStatus(int count) =>
+        CameraDetectionStatusText.Text = count == 0
+            ? L.T("Admin.NoCameraDetected")
+            : L.F("Admin.CameraOptionsCount", count);
+
+    private void OnCameraSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_updatingCameraSelection)
+            return;
+        if (CameraSelectionComboBox.SelectedItem is CameraOptionItem && _useSimulatedCamera)
+        {
+            _useSimulatedCamera = false;
+            _updatingCameraSelection = true;
+            try { SimulationCameraCheckBox.IsChecked = false; }
+            finally { _updatingCameraSelection = false; }
+            UpdateSimulationCameraUi();
+        }
+        _ = UpdateCameraPreviewAsync();
+    }
+
+    private void OnSimulationCameraChanged(object sender, RoutedEventArgs e)
+    {
+        if (_updatingCameraSelection)
+            return;
+        _useSimulatedCamera = SimulationCameraCheckBox.IsChecked == true;
+        UpdateSimulationCameraUi();
+        _ = UpdateCameraPreviewAsync();
+    }
+
+    private void UpdateSimulationCameraUi()
+    {
+        if (CameraSelectionComboBox is not null)
+            CameraSelectionComboBox.IsEnabled = !_useSimulatedCamera;
+    }
+
+    // ==================== CAMERA PREVIEW ====================
+
+    private BoothSettings? BuildCameraPreviewSettings()
+    {
+        var tempSettings = _settingsService.Current.Clone();
+        if (SimulationCameraCheckBox.IsChecked == true)
+        {
+            tempSettings.CameraBackend = CameraBackend.Simulated;
+            tempSettings.WebcamDeviceId = null;
+        }
+        else if (CameraSelectionComboBox.SelectedItem is CameraOptionItem selectedCam)
+        {
+            tempSettings.CameraBackend = selectedCam.Backend;
+            tempSettings.WebcamDeviceId = selectedCam.DeviceId;
+        }
+        else
+        {
+            return null;
+        }
+
+        if (CameraIsoComboBox.SelectedItem is DslrOption iso) tempSettings.CameraControl.Iso = iso.Value;
+        if (CameraShutterComboBox.SelectedItem is DslrOption shutter) tempSettings.CameraControl.ShutterSpeed = shutter.Value;
+        if (CameraApertureComboBox.SelectedItem is DslrOption aperture) tempSettings.CameraControl.Aperture = aperture.Value;
+        if (CameraWhiteBalanceComboBox.SelectedItem is DslrOption wb) tempSettings.CameraControl.WhiteBalance = wb.Value;
+        if (CameraExposureCompComboBox.SelectedItem is DslrOption ev) tempSettings.CameraControl.ExposureCompensation = ev.Value;
+        return tempSettings;
+    }
+
+    private async Task UpdateCameraPreviewAsync()
+    {
+        if (CameraPreviewImage is null)
+            return;
+
+        var version = Interlocked.Increment(ref _previewVersion);
+        await _previewGate.WaitAsync();
+        try
+        {
+            if (version != _previewVersion)
+                return;
+
+            await StopCameraPreviewLockedAsync();
+
+            var tempSettings = BuildCameraPreviewSettings();
+            if (tempSettings is null)
+            {
+                CameraPreviewImage.Source = null;
+                CameraPreviewStatusText.Text = L.T("Admin.NoCameraDetected");
+                CameraPreviewStatusText.Visibility = Visibility.Visible;
+                return;
+            }
+
+            CameraPreviewStatusText.Text = L.T("Admin.DetectingCameras");
+            CameraPreviewStatusText.Visibility = Visibility.Visible;
+
+            ICameraService camera;
+            var owned = false;
+            try
+            {
+                if (_cameraManager is not null)
+                {
+                    camera = await _cameraManager.GetCameraAsync(tempSettings);
+                }
+                else
+                {
+                    camera = CameraManager.CreateCamera(tempSettings);
+                    owned = true;
+                    await camera.ConnectAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                CameraPreviewImage.Source = null;
+                CameraPreviewStatusText.Text = L.F("Admin.CameraDetectionError", ex.Message);
+                CameraPreviewStatusText.Visibility = Visibility.Visible;
+                return;
+            }
+
+            if (version != _previewVersion)
+            {
+                if (owned)
+                {
+                    try { await camera.DisposeAsync(); } catch { }
+                }
+                return;
+            }
+
+            _previewCamera = camera;
+            _previewCameraOwned = owned;
+            camera.FrameReady += OnCameraPreviewFrameReady;
+            try
+            {
+                await camera.StartLiveViewAsync();
+            }
+            catch (Exception ex)
+            {
+                camera.FrameReady -= OnCameraPreviewFrameReady;
+                _previewCamera = null;
+                if (owned)
+                {
+                    try { await camera.DisposeAsync(); } catch { }
+                }
+                _previewCameraOwned = false;
+                CameraPreviewStatusText.Text = L.F("Admin.CameraDetectionError", ex.Message);
+                CameraPreviewStatusText.Visibility = Visibility.Visible;
+            }
+        }
+        finally
+        {
+            _previewGate.Release();
+        }
+    }
+
+    private async Task StopCameraPreviewLockedAsync()
+    {
+        var camera = _previewCamera;
+        _previewCamera = null;
+        var owned = _previewCameraOwned;
+        _previewCameraOwned = false;
+        if (camera is null)
+            return;
+
+        camera.FrameReady -= OnCameraPreviewFrameReady;
+        try { await camera.StopLiveViewAsync(); } catch { }
+        if (owned)
+        {
+            try { await camera.DisposeAsync(); } catch { }
+        }
+    }
+
+    private void DetachCameraPreview()
+    {
+        Interlocked.Increment(ref _previewVersion);
+        var camera = _previewCamera;
+        _previewCamera = null;
+        if (camera is not null)
+        {
+            camera.FrameReady -= OnCameraPreviewFrameReady;
+            if (_previewCameraOwned)
+                _ = camera.DisposeAsync().AsTask();
+        }
+        _previewCameraOwned = false;
+        CameraPreviewImage.Source = null;
+        _previewBitmap = null;
+    }
+
+    private void OnCameraPreviewFrameReady(object? sender, LiveViewFrame frame)
+    {
+        var version = Volatile.Read(ref _previewVersion);
+        var nowTicks = Environment.TickCount64;
+        if (nowTicks - Interlocked.Read(ref _previewLastRenderTicks) < 100)
+            return;
+        if (Interlocked.Exchange(ref _previewRendering, 1) != 0)
+            return;
+        Interlocked.Exchange(ref _previewLastRenderTicks, nowTicks);
+
+        var frameData = frame.Data.ToArray();
+        var isJpeg = frame.Format == FrameFormat.Jpeg;
+        var width = frame.Width;
+        var height = frame.Height;
+        var stride = frame.Stride;
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            try
+            {
+                if (version != Volatile.Read(ref _previewVersion) || _previewCamera is null)
+                    return;
+
+                if (isJpeg)
+                {
+                    var bi = new BitmapImage();
+                    bi.BeginInit();
+                    bi.StreamSource = new MemoryStream(frameData);
+                    bi.CacheOption = BitmapCacheOption.OnLoad;
+                    bi.EndInit();
+                    bi.Freeze();
+                    CameraPreviewImage.Source = bi;
+                }
+                else
+                {
+                    if (_previewBitmap is null || _previewBitmap.PixelWidth != width || _previewBitmap.PixelHeight != height)
+                    {
+                        _previewBitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgr32, null);
+                        CameraPreviewImage.Source = _previewBitmap;
+                    }
+                    var rect = new Int32Rect(0, 0, width, height);
+                    _previewBitmap.WritePixels(rect, frameData, stride, 0);
+                }
+
+                CameraPreviewStatusText.Visibility = Visibility.Collapsed;
+            }
+            catch { }
+            finally
+            {
+                Interlocked.Exchange(ref _previewRendering, 0);
+            }
+        }, System.Windows.Threading.DispatcherPriority.Render);
     }
 
     private void PopulateDslrOptions()
@@ -693,7 +950,7 @@ public partial class AdminDashboardDialog : Window
             updated.VideoMessageDurationSeconds = vidDur;
         if (int.TryParse(MaxCopiesTextBox.Text, out var maxCopies))
             updated.MaxPrintCopiesPerSession = maxCopies;
-        updated.PrintQuotaEnabled = QuotaEnabledCheckBox.IsChecked ?? false;
+        updated.PrintQuotaEnabled = true;
         if (QuotaLimitComboBox.SelectedItem is int quotaLimit)
             updated.PrintQuotaLimit = quotaLimit;
 
@@ -712,7 +969,13 @@ public partial class AdminDashboardDialog : Window
         var deletePin = DeletePinTextBox.Text.Trim();
         updated.DeletePin = deletePin.Length >= 4 && deletePin.All(char.IsAsciiDigit) ? deletePin : null;
 
-        if (CameraSelectionComboBox.SelectedItem is CameraOptionItem selectedCam)
+        if (SimulationCameraCheckBox.IsChecked == true)
+        {
+            updated.CameraBackend = CameraBackend.Simulated;
+            if (CameraSelectionComboBox.SelectedItem is CameraOptionItem simulatedWhileSelected)
+                updated.WebcamDeviceId = simulatedWhileSelected.DeviceId;
+        }
+        else if (CameraSelectionComboBox.SelectedItem is CameraOptionItem selectedCam)
         {
             updated.CameraBackend = selectedCam.Backend;
             updated.WebcamDeviceId = selectedCam.DeviceId;
@@ -920,19 +1183,14 @@ public partial class AdminDashboardDialog : Window
 
     private void OnPrintQuotaChanged(object? sender, EventArgs e) => Dispatcher.InvokeAsync(UpdateQuotaStatus);
 
-    private void OnQuotaSettingChanged(object sender, RoutedEventArgs e) => UpdateQuotaStatus();
-
     private void OnQuotaLimitChanged(object sender, SelectionChangedEventArgs e) => UpdateQuotaStatus();
 
     private void UpdateQuotaStatus()
     {
         if (QuotaStatusText is null || _printQuota is null)
             return;
-        var enabled = QuotaEnabledCheckBox.IsChecked == true;
         var limit = QuotaLimitComboBox.SelectedItem is int selected ? selected : _settingsService.Current.PrintQuotaLimit;
-        QuotaStatusText.Text = enabled
-            ? L.F("Admin.QuotaStatus", _printQuota.Used, _printQuota.Remaining(limit), limit)
-            : L.F("Admin.QuotaStatusOff", _printQuota.Used);
+        QuotaStatusText.Text = L.F("Admin.QuotaStatus", _printQuota.Used, _printQuota.Remaining(limit), limit);
     }
 
     private void OnResetQuotaClick(object sender, RoutedEventArgs e)
@@ -1513,7 +1771,9 @@ public partial class AdminDashboardDialog : Window
 
         try
         {
-            if (CameraSelectionComboBox.SelectedItem is not CameraOptionItem selectedCam)
+            CameraOptionItem? selectedCam = CameraSelectionComboBox.SelectedItem as CameraOptionItem;
+            var useSimulation = SimulationCameraCheckBox.IsChecked == true;
+            if (!useSimulation && selectedCam is null)
             {
                 MessageBox.Show(this, L.T("Admin.SelectCameraFirst"), L.T("Admin.TestPhotoTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -1527,8 +1787,16 @@ public partial class AdminDashboardDialog : Window
             if (CameraExposureCompComboBox.SelectedItem is DslrOption ev) dslrSettings.ExposureCompensation = ev.Value;
 
             var tempSettings = _settingsService.Current.Clone();
-            tempSettings.CameraBackend = selectedCam.Backend;
-            tempSettings.WebcamDeviceId = selectedCam.DeviceId;
+            if (useSimulation)
+            {
+                tempSettings.CameraBackend = CameraBackend.Simulated;
+                tempSettings.WebcamDeviceId = null;
+            }
+            else
+            {
+                tempSettings.CameraBackend = selectedCam!.Backend;
+                tempSettings.WebcamDeviceId = selectedCam.DeviceId;
+            }
             tempSettings.CameraControl = dslrSettings;
 
             ICameraService? camera = null;
@@ -1584,6 +1852,7 @@ public partial class AdminDashboardDialog : Window
         {
             TakeTestPhotoButton.IsEnabled = true;
             TakeTestPhotoButton.Content = L.T("Admin.TestPhotoButton");
+            _ = UpdateCameraPreviewAsync();
         }
     }
 

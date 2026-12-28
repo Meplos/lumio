@@ -243,6 +243,7 @@ public partial class MainView : UserControl
         EventTitleBorder.MaxWidth = Math.Max(160, width - 48);
         EventTitleText.MaxWidth = Math.Max(120, width - 180);
         EventTitleText.FontSize = portrait ? 34 : 48;
+        ScreensaverPromptText.FontSize = portrait ? 44 : 72;
         CameraStatusText.MaxWidth = Math.Max(100, width - 230);
         var previewWidth = Math.Min(480, width - 48);
         SeriesPreviewBorder.Width = previewWidth;
@@ -440,6 +441,7 @@ public partial class MainView : UserControl
         ShowUpdateBanner(UpdateChecker.AvailableUpdate);
         UpdateChecker.StartPeriodicCheck();
         Localizer.Instance.LanguageChanged += OnLanguageChanged;
+        _settingsService.Changed += OnSettingsChanged;
         _printQuota.Changed += OnPrintQuotaChanged;
         _printerStatusTimer = new UiTimer { Interval = TimeSpan.FromSeconds(3) };
         _printerStatusTimer.Tick += async (_, _) => await RefreshPrinterStatusAsync();
@@ -487,6 +489,16 @@ public partial class MainView : UserControl
             _ => L.T("Print.PrinterUnavailable"),
         };
     }
+
+    private void OnSettingsChanged(object? sender, BoothSettings newSettings) => Dispatcher.UIThread.Post(() =>
+    {
+        UpdateLiveViewMirror();
+        EventTitleText.Text = newSettings.EventName.ToUpperInvariant();
+        UpdateModeButtons();
+        UpdateReviewPrintControls();
+        UpdateGalleryPrintVisibility();
+        _ = RefreshPrinterStatusAsync(force: true);
+    });
 
     /// <summary>XAML texts follow the language by binding; texts set in code are set again here.</summary>
     private void OnLanguageChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
@@ -1262,16 +1274,11 @@ public partial class MainView : UserControl
     {
         var settings = _settingsService.Current;
         var max = Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies);
-        if (!settings.PrintQuotaEnabled)
-            return max;
         return Math.Min(max, _printQuota.Remaining(settings.PrintQuotaLimit));
     }
 
-    private bool HasPrintQuotaLeft()
-    {
-        var settings = _settingsService.Current;
-        return !settings.PrintQuotaEnabled || _printQuota.Remaining(settings.PrintQuotaLimit) > 0;
-    }
+    private bool HasPrintQuotaLeft() =>
+        _printQuota.Remaining(_settingsService.Current.PrintQuotaLimit) > 0;
 
     private void UpdateReviewPrintControls()
     {
@@ -1531,8 +1538,7 @@ public partial class MainView : UserControl
 
             var settings = _settingsService.Current;
             requested = Math.Clamp(_selectedCopies, 1, Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies));
-            if (settings.PrintQuotaEnabled)
-                requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
+            requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
             if (requested <= 0)
                 return;
 
@@ -1541,7 +1547,7 @@ public partial class MainView : UserControl
             for (var i = 0; i < requested; i++)
             {
                 // One sheet per call: the double strip sheet with two strips counts as one print.
-                if (!_printQuota.CanPrint(1, settings.PrintQuotaLimit, settings.PrintQuotaEnabled))
+                if (!_printQuota.CanPrint(1, settings.PrintQuotaLimit, quotaEnabled: true))
                     break;
                 await _printService.PrintPhotoAsync(_currentReviewJpeg, settings.SelectedPrinter, copies: 1, borderless: settings.BorderlessPrint);
                 // Only a sheet the printer accepted is counted; failed prints never reduce the quota.
@@ -1792,7 +1798,7 @@ public partial class MainView : UserControl
         }
 
         var currentSettings = _settingsService.Current;
-        if (!_printQuota.CanPrint(1, currentSettings.PrintQuotaLimit, currentSettings.PrintQuotaEnabled))
+        if (!_printQuota.CanPrint(1, currentSettings.PrintQuotaLimit, quotaEnabled: true))
         {
             GalleryPrintButton.IsVisible = false;
             GalleryPrintStatusText.Text = L.T("Print.QuotaReachedShort");
@@ -1938,7 +1944,7 @@ public partial class MainView : UserControl
         if (isAuthenticated)
         {
             var dashTcs = new TaskCompletionSource<bool>();
-            var dashboard = new AdminDashboardDialog(_settingsService, _storage, _printService, _printQuota, _frameStore);
+            var dashboard = new AdminDashboardDialog(_settingsService, _storage, _printService, _printQuota, _frameStore, cameraManager: _cameraManager);
 
             dashboard.AboutRequested += () =>
             {
@@ -2049,6 +2055,7 @@ public partial class MainView : UserControl
         ScreensaverGrid.IsVisible = true;
         _screensaverAnimationStart = Environment.TickCount64;
         SetScreensaverPromptScale(1);
+        UpdateScreensaverLights(0);
         if (_screensaverHaloTimer is null)
         {
             _screensaverHaloTimer = new UiTimer { Interval = TimeSpan.FromMilliseconds(60) };
@@ -2057,13 +2064,36 @@ public partial class MainView : UserControl
                 if (!ScreensaverGrid.IsVisible)
                     return;
                 var t = (Environment.TickCount64 - _screensaverAnimationStart) / 1000.0;
-                ScreensaverHaloOuter.Opacity = 0.45 + 0.20 * Math.Sin(t * 0.7);
-                ScreensaverHaloInner.Opacity = 0.35 + 0.25 * Math.Sin(t * 1.1 + 1.3);
+                ScreensaverHaloOuter.Opacity = 0.22 + 0.10 * Math.Sin(t * 0.7);
+                ScreensaverHaloInner.Opacity = 0.17 + 0.12 * Math.Sin(t * 1.1 + 1.3);
                 // Gentle breathing scale: always visible (no opacity flicker).
                 SetScreensaverPromptScale(1.0 + 0.07 * (0.5 - 0.5 * Math.Cos(t * 1.6)));
+                UpdateScreensaverLights(t);
             };
         }
         _screensaverHaloTimer.Start();
+    }
+
+    private void UpdateScreensaverLights(double t)
+    {
+        var width = ScreensaverGrid.Bounds.Width;
+        var height = ScreensaverGrid.Bounds.Height;
+        if (width <= 0 || height <= 0)
+            return;
+
+        var count = ScreensaverLightsCanvas.Children.Count;
+        for (var i = 0; i < count; i++)
+        {
+            if (ScreensaverLightsCanvas.Children[i] is not global::Avalonia.Controls.Shapes.Ellipse ellipse)
+                continue;
+
+            var phase = i * 1.37 + 0.4;
+            var speed = 0.075 + (i % 3) * 0.022;
+            var cx = (0.5 + 0.42 * Math.Sin(t * speed + phase)) * width;
+            var cy = (0.5 + 0.38 * Math.Cos(t * speed * 0.82 + phase * 1.7)) * height;
+            Canvas.SetLeft(ellipse, cx - ellipse.Width / 2);
+            Canvas.SetTop(ellipse, cy - ellipse.Height / 2);
+        }
     }
 
     private void SetScreensaverPromptScale(double scale)
@@ -2094,6 +2124,7 @@ public partial class MainView : UserControl
         CameraManager.OnHardwareChanged -= OnHardwareChanged;
         UpdateChecker.UpdateAvailable -= OnUpdateAvailable;
         Localizer.Instance.LanguageChanged -= OnLanguageChanged;
+        _settingsService.Changed -= OnSettingsChanged;
         _printQuota.Changed -= OnPrintQuotaChanged;
         _idleTimer?.Stop();
         _idleTimer = null;

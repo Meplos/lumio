@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Lumio.SimulatedPrinter</RootNamespace>
+    <AssemblyName>Lumio.SimulatedPrinter</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Kestrel for the IPP/HTTP endpoint (framework shared with ASP.NET Core) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lumio.Tests" />
+  </ItemGroup>
+
+</Project>

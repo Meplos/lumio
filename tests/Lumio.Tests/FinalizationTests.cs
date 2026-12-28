@@ -1,4 +1,4 @@
-using Lumio.Core.Session;
+﻿using Lumio.Core.Session;
 using Lumio.Core.Settings;
 using Lumio.Core.Storage;
 using Lumio.Imaging;
@@ -79,6 +79,19 @@ public class ModeAndGalleryDefaultsTests
         Assert.Contains(settings.PrintQuotaLimit, BoothSettings.PrintQuotaOptions);
         Assert.Equal(BoothSettings.MaxPrintCopies, settings.MaxPrintCopiesPerSession);
     }
+
+    [Fact]
+    public void Normalize_AlwaysKeepsTheConfiguredPrintLimitActive()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<BoothSettings>(
+            """{"PrintQuotaEnabled":false,"PrintQuotaLimit":100}""")!;
+        settings.Normalize();
+
+        Assert.True(settings.PrintQuotaEnabled);
+        Assert.Equal(100, settings.PrintQuotaLimit);
+        Assert.False(settings.IsPrintQuotaReached(99));
+        Assert.True(settings.IsPrintQuotaReached(100));
+    }
 }
 
 public class PrintQuotaServiceTests : IDisposable
@@ -146,6 +159,34 @@ public class PrintQuotaServiceTests : IDisposable
 
         Assert.Equal(0, quota.Used);
         Assert.Equal(0, new PrintQuotaService(path).Used);
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(200)]
+    [InlineData(400)]
+    public void ConfiguredLimit_BlocksAtExactLimit_AndSurvivesRestart_UntilReset(int limit)
+    {
+        var path = Path.Combine(_dir, $"print-quota-{limit}.json");
+        var quota = new PrintQuotaService(path);
+
+        quota.RecordPrintedSheets(limit - 1);
+        Assert.True(quota.CanPrint(1, limit, quotaEnabled: true));
+        Assert.Equal(1, quota.ClampToQuota(5, limit, quotaEnabled: true));
+
+        quota.RecordPrintedSheets(1);
+        Assert.Equal(limit, quota.Used);
+        Assert.Equal(0, quota.Remaining(limit));
+        Assert.False(quota.CanPrint(1, limit, quotaEnabled: true));
+        Assert.Equal(0, quota.ClampToQuota(5, limit, quotaEnabled: true));
+
+        var reloaded = new PrintQuotaService(path);
+        Assert.Equal(limit, reloaded.Used);
+        Assert.False(reloaded.CanPrint(1, limit, quotaEnabled: true));
+
+        reloaded.Reset();
+        Assert.True(reloaded.CanPrint(1, limit, quotaEnabled: true));
+        Assert.True(new PrintQuotaService(path).CanPrint(1, limit, quotaEnabled: true));
     }
 }
 

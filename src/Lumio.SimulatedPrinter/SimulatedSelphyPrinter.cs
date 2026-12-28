@@ -1,9 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Lumio.Core.Localization;
-using Lumio.Core.Storage;
 
-namespace Lumio.Printing;
+namespace Lumio.SimulatedPrinter;
 
 /// <summary>Selectable faults of the simulated printer (besides empty paper/ink).</summary>
 public enum SimulatedPrinterFault
@@ -12,6 +10,27 @@ public enum SimulatedPrinterFault
     Offline,
     PaperJam,
     CoverOpen,
+}
+
+/// <summary>Reason why a simulated print job cannot run.</summary>
+public enum SimulatedPrinterError
+{
+    None,
+    Offline,
+    PaperJam,
+    CoverOpen,
+    NoPaper,
+    NoInk,
+}
+
+public sealed class SimulatedPrinterException : InvalidOperationException
+{
+    public SimulatedPrinterException(SimulatedPrinterError error, string message) : base(message)
+    {
+        Error = error;
+    }
+
+    public SimulatedPrinterError Error { get; }
 }
 
 public sealed record SimulatedPrinterStatus(
@@ -29,6 +48,7 @@ public sealed record SimulatedPrinterStatus(
 /// </summary>
 public sealed class SimulatedSelphyPrinter
 {
+    public const string ModelName = "Canon SELPHY CP1500";
     public const string PrinterName = "Canon SELPHY CP1500 (Simulation)";
     public const int PaperCapacity = 108;
     public const int InkCapacity = 108;
@@ -43,7 +63,7 @@ public sealed class SimulatedSelphyPrinter
 
     private static readonly Lazy<SimulatedSelphyPrinter> LazyInstance = new(() => new SimulatedSelphyPrinter());
 
-    /// <summary>Process-wide simulator used by the print service and the admin screen.</summary>
+    /// <summary>Process-wide simulator used by the standalone host.</summary>
     public static SimulatedSelphyPrinter Instance => LazyInstance.Value;
 
     private readonly string _filePath;
@@ -56,9 +76,7 @@ public sealed class SimulatedSelphyPrinter
 
     public SimulatedSelphyPrinter(string? stateFilePath = null, string? printsDirectory = null)
     {
-        var root = LumioDataFolder.Resolve(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Lumio");
+        var root = ResolveDefaultDataRoot();
         _filePath = stateFilePath ?? Path.Combine(root, "simulated-printer.json");
         _backupPath = _filePath + ".bak";
         PrintsDirectory = printsDirectory ?? Path.Combine(Path.GetDirectoryName(_filePath)!, "simulated-printer", "prints");
@@ -77,9 +95,6 @@ public sealed class SimulatedSelphyPrinter
     /// <summary>Raised when the state changes (print start/end, refill, fault, reset).</summary>
     public event EventHandler? Changed;
 
-    public static bool IsSimulatedPrinter(string? printerName) =>
-        string.Equals(printerName, PrinterName, StringComparison.OrdinalIgnoreCase);
-
     public SimulatedPrinterStatus GetStatus()
     {
         lock (_lock)
@@ -90,6 +105,14 @@ public sealed class SimulatedSelphyPrinter
                 _state.Fault,
                 _isPrinting,
                 _printingCopies);
+    }
+
+    /// <summary>Checks without printing whether <paramref name="copies"/> sheets could be printed right now.</summary>
+    public SimulatedPrinterError CheckCanPrint(int copies)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copies);
+        lock (_lock)
+            return Validate(_state, copies);
     }
 
     /// <summary>
@@ -106,7 +129,9 @@ public sealed class SimulatedSelphyPrinter
         try
         {
             var status = GetStatus();
-            EnsureCanPrint(status, copies);
+            var error = CheckCanPrint(copies);
+            if (error != SimulatedPrinterError.None)
+                throw CreateException(error, status.PaperRemaining, status.InkRemaining, copies);
 
             lock (_lock)
             {
@@ -182,6 +207,24 @@ public sealed class SimulatedSelphyPrinter
     /// <summary>Back to a fresh KP-108IN kit, no fault and a zero print counter. Saved prints stay on disk.</summary>
     public void Reset() => Update(_ => new StateFile(PaperCapacity, InkCapacity, 0, SimulatedPrinterFault.None));
 
+    /// <summary>Path of the most recently saved simulated print, if any.</summary>
+    public string? GetLatestPrintPath()
+    {
+        try
+        {
+            if (!Directory.Exists(PrintsDirectory))
+                return null;
+            return Directory.EnumerateFiles(PrintsDirectory, "*.jpg")
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .ThenByDescending(Path.GetFileName, StringComparer.Ordinal)
+                .FirstOrDefault();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private void Update(Func<StateFile, StateFile> change)
     {
         lock (_lock)
@@ -192,22 +235,42 @@ public sealed class SimulatedSelphyPrinter
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private static void EnsureCanPrint(SimulatedPrinterStatus status, int copies)
+    private static SimulatedPrinterError Validate(StateFile state, int copies)
     {
-        switch (status.Fault)
+        switch (state.Fault)
         {
             case SimulatedPrinterFault.Offline:
-                throw new InvalidOperationException(L.T("Print.SimOffline"));
+                return SimulatedPrinterError.Offline;
             case SimulatedPrinterFault.PaperJam:
-                throw new InvalidOperationException(L.T("Print.SimPaperJam"));
+                return SimulatedPrinterError.PaperJam;
             case SimulatedPrinterFault.CoverOpen:
-                throw new InvalidOperationException(L.T("Print.SimCoverOpen"));
+                return SimulatedPrinterError.CoverOpen;
         }
 
-        if (status.PaperRemaining < copies)
-            throw new InvalidOperationException(L.F("Print.SimNoPaper", status.PaperRemaining, copies));
-        if (status.InkRemaining < copies)
-            throw new InvalidOperationException(L.F("Print.SimNoInk", status.InkRemaining, copies));
+        if (state.PaperRemaining < copies)
+            return SimulatedPrinterError.NoPaper;
+        if (state.InkRemaining < copies)
+            return SimulatedPrinterError.NoInk;
+        return SimulatedPrinterError.None;
+    }
+
+    private static SimulatedPrinterException CreateException(SimulatedPrinterError error, int paperRemaining, int inkRemaining, int copies) =>
+        error switch
+        {
+            SimulatedPrinterError.Offline => new(error, "Simulated printer: offline."),
+            SimulatedPrinterError.PaperJam => new(error, "Simulated printer: paper jam."),
+            SimulatedPrinterError.CoverOpen => new(error, "Simulated printer: cover open."),
+            SimulatedPrinterError.NoPaper => new(error, $"Simulated printer: not enough paper ({paperRemaining} sheet(s) left, {copies} needed)."),
+            SimulatedPrinterError.NoInk => new(error, $"Simulated printer: not enough ink ({inkRemaining} print(s) left, {copies} needed)."),
+            _ => new(error, "Simulated printer: cannot print."),
+        };
+
+    private static string ResolveDefaultDataRoot()
+    {
+        var portable = Environment.GetEnvironmentVariable("LUMIO_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(portable))
+            return portable.Trim();
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lumio");
     }
 
     private StateFile LoadState()

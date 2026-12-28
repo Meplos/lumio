@@ -1,4 +1,5 @@
 using Lumio.Printing;
+using Lumio.SimulatedPrinter;
 using Xunit;
 
 namespace Lumio.Tests;
@@ -81,7 +82,7 @@ public sealed class SimulatedPrinterTests : IDisposable
         var printer = CreatePrinter();
         printer.SetStateForTesting(paperRemaining: 1, inkRemaining: 5);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => printer.PrintPhotoAsync(_jpeg, copies: 2));
+        var ex = await Assert.ThrowsAsync<SimulatedPrinterException>(() => printer.PrintPhotoAsync(_jpeg, copies: 2));
 
         Assert.Contains("1", ex.Message);
         Assert.Contains("2", ex.Message);
@@ -98,7 +99,7 @@ public sealed class SimulatedPrinterTests : IDisposable
         var printer = CreatePrinter();
         printer.SetStateForTesting(paperRemaining: 5, inkRemaining: 1);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => printer.PrintPhotoAsync(_jpeg, copies: 2));
+        var ex = await Assert.ThrowsAsync<SimulatedPrinterException>(() => printer.PrintPhotoAsync(_jpeg, copies: 2));
 
         Assert.Contains("1", ex.Message);
         Assert.Contains("2", ex.Message);
@@ -117,7 +118,7 @@ public sealed class SimulatedPrinterTests : IDisposable
         var printer = CreatePrinter();
         printer.SetFault(fault);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => printer.PrintPhotoAsync(_jpeg));
+        var ex = await Assert.ThrowsAsync<SimulatedPrinterException>(() => printer.PrintPhotoAsync(_jpeg));
 
         Assert.False(string.IsNullOrWhiteSpace(ex.Message));
         var status = printer.GetStatus();
@@ -132,7 +133,7 @@ public sealed class SimulatedPrinterTests : IDisposable
     {
         var printer = CreatePrinter();
         printer.SetFault(SimulatedPrinterFault.PaperJam);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => printer.PrintPhotoAsync(_jpeg));
+        await Assert.ThrowsAsync<SimulatedPrinterException>(() => printer.PrintPhotoAsync(_jpeg));
 
         printer.SetFault(SimulatedPrinterFault.None);
         await printer.PrintPhotoAsync(_jpeg);
@@ -233,16 +234,9 @@ public sealed class SimulatedPrinterTests : IDisposable
     }
 
     [Fact]
-    public void PrintService_OffersSimulatedPrinterOnce()
+    public void Lumio_RecognizesSimulatedPrinterModelAsSelphy()
     {
-        Assert.True(SimulatedSelphyPrinter.IsSimulatedPrinter(SimulatedSelphyPrinter.PrinterName));
-        Assert.True(SelphyPrintService.IsSelphyName(SimulatedSelphyPrinter.PrinterName));
-
-        var printers = SelphyPrintService.GetInstalledPrinters(forceRefresh: true);
-
-        var simulated = printers.Where(p => p.Name == SimulatedSelphyPrinter.PrinterName).ToList();
-        Assert.Single(simulated);
-        Assert.True(simulated[0].IsSelphy);
-        Assert.False(simulated[0].IsDefault);
+        Assert.True(SelphyPrintService.IsSelphyName(SimulatedSelphyPrinter.ModelName));
+        Assert.True(SelphyPrintService.IsSelphyName(SimulatedSelphyPrinter.ModelName + NetworkPrinterDiscovery.NameSuffix));
     }
 }

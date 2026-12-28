@@ -1,4 +1,4 @@
-using Lumio.Core.Camera;
+﻿using Lumio.Core.Camera;
 using Lumio.Core.Settings;
 
 namespace Lumio.Camera;
@@ -87,6 +87,9 @@ public sealed class CameraManager : IAsyncDisposable
 
     /// <summary>Forces the next <see cref="GetCameraAsync"/> to recreate the camera even if the settings did not change.</summary>
     public void Invalidate() => _activeKey = null;
+
+    /// <summary>Creates the camera implementation for the given settings without connecting it.</summary>
+    public static ICameraService CreateCamera(BoothSettings settings) => Create(settings);
 
     private static ICameraService Create(BoothSettings settings)
     {

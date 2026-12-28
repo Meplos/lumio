@@ -186,9 +186,18 @@
 
  <StackPanel Spacing="4">
  <TextBlock Text="{l:Tr Admin.ActiveCamera}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="10" />
+ <ComboBox x:Name="CameraSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="10" SelectionChanged="OnCameraSelectionChanged" />
+ <CheckBox x:Name="SimulationCameraCheckBox" Content="{l:Tr Camera.SimulationButton}" Margin="0,4,0,0" IsCheckedChanged="OnSimulationCameraChanged" />
  <TextBlock x:Name="CameraDetectionStatusText" Text="{l:Tr Admin.DetectingCameras}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
  </StackPanel>
+
+ <!-- Live camera preview -->
+ <Border Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Height="200" ClipToBounds="True" Margin="0,4,0,4">
+ <Grid>
+ <Image x:Name="CameraPreviewImage" Stretch="UniformToFill" />
+ <TextBlock x:Name="CameraPreviewStatusText" Text="{l:Tr Admin.DetectingCameras}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="12" />
+ </Grid>
+ </Border>
 
  <CheckBox x:Name="MirrorLiveViewCheckBox" Content="{l:Tr Admin.MirrorLiveView}" Margin="0,4,0,0" />
 
@@ -208,6 +217,17 @@
  <TextBlock Text="{l:Tr Admin.BeautyFilter}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="BeautyFilterComboBox" HorizontalAlignment="Stretch" CornerRadius="10" />
  </StackPanel>
+
+ <!-- Test Photo Action (non-saving preview) -->
+ <Border Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12">
+ <Grid ColumnDefinitions="*,Auto">
+ <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+ <TextBlock Text="{l:Tr Admin.TestPhoto}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.TestPhotoHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+ </StackPanel>
+ <Button x:Name="TakeTestPhotoButton" Grid.Column="1" Content="{l:Tr Admin.TestPhotoButton}" CornerRadius="12" Padding="16,10" VerticalAlignment="Center" Click="OnTakeTestPhotoClick" />
+ </Grid>
+ </Border>
  </StackPanel>
  </Border>
 
@@ -399,43 +419,11 @@
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="14" Padding="16">
  <StackPanel Spacing="10">
  <TextBlock Text="{l:Tr Admin.PrinterSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <ComboBox x:Name="PrinterComboBox" HorizontalAlignment="Stretch" CornerRadius="10" SelectionChanged="OnPrinterSelectionChanged" />
+ <ComboBox x:Name="PrinterComboBox" HorizontalAlignment="Stretch" CornerRadius="10" />
  <TextBlock Text="{l:Tr Admin.WlanHint}"
- TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBlock Text="{l:Tr Admin.SimSelectHint}"
  TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
  <CheckBox x:Name="AutoPrintCheckBox" Content="{l:Tr Admin.AutoPrint}" Margin="0,4,0,0" />
  <CheckBox x:Name="BorderlessPrintCheckBox" Content="{l:Tr Admin.Borderless}" />
- </StackPanel>
- </Border>
-
- <!-- Simulated Selphy -->
- <Border x:Name="SimPrinterPanel" IsVisible="False" Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="14" Padding="16">
- <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.SimSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.SimHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBlock x:Name="SimStatusText" FontSize="14" FontWeight="SemiBold" Foreground="White" />
- <StackPanel Spacing="4">
- <TextBlock x:Name="SimPaperText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <ProgressBar x:Name="SimPaperBar" Minimum="0" Maximum="108" Height="8" Foreground="{StaticResource AccentOrangeBrush}" />
- </StackPanel>
- <StackPanel Spacing="4">
- <TextBlock x:Name="SimInkText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <ProgressBar x:Name="SimInkBar" Minimum="0" Maximum="108" Height="8" Foreground="{StaticResource AccentOrangeBrush}" />
- </StackPanel>
- <TextBlock x:Name="SimTotalText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.SimFaultLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="SimFaultComboBox" HorizontalAlignment="Stretch" CornerRadius="10" SelectionChanged="OnSimFaultSelectionChanged" />
- </StackPanel>
- <WrapPanel>
- <Button x:Name="SimOpenWindowButton" Content="{l:Tr Admin.SimLaunchWindow}" CornerRadius="12" Padding="12,8" Margin="0,0,8,6" Background="{StaticResource AccentGradientBrush}" Foreground="Black" FontWeight="Bold" Click="OnSimOpenWindowClick" />
- <Button Content="{l:Tr Admin.SimRefillPaper}" CornerRadius="12" Padding="12,8" Margin="0,0,8,6" Click="OnSimRefillPaperClick" />
- <Button Content="{l:Tr Admin.SimRefillInk}" CornerRadius="12" Padding="12,8" Margin="0,0,8,6" Click="OnSimRefillInkClick" />
- <Button Content="{l:Tr Admin.SimOpenPrints}" CornerRadius="12" Padding="12,8" Margin="0,0,8,6" Click="OnSimOpenPrintsClick" />
- <Button Content="{l:Tr Admin.SimReset}" CornerRadius="12" Padding="12,8" Margin="0,0,8,6" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnSimResetClick" />
- </WrapPanel>
- <TextBlock x:Name="SimMessageText" Text="" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
  </StackPanel>
  </Border>
 
@@ -653,6 +641,39 @@
  </Grid>
  </StackPanel>
  </ScrollViewer>
+ </Border>
+ </Grid>
+ <!-- Test Photo Preview Overlay (non-saving) -->
+ <Grid x:Name="TestPhotoOverlay"
+ Grid.Row="0" Grid.RowSpan="4"
+ IsVisible="False"
+ Background="#F0050506">
+ <Border Background="{StaticResource SurfaceBrush}"
+ BorderBrush="{StaticResource AccentBrush}"
+ BorderThickness="1.5"
+ CornerRadius="12"
+ Padding="20"
+ Margin="24"
+ MaxWidth="760"
+ MaxHeight="820"
+ HorizontalAlignment="Center"
+ VerticalAlignment="Center">
+ <Grid RowDefinitions="Auto,*,Auto">
+ <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+ <StackPanel Spacing="2">
+ <TextBlock Text="{l:Tr Admin.TestPreviewTitle}" FontSize="20" FontWeight="Bold" Foreground="White" />
+ <TextBlock Text="{l:Tr Admin.TestPreviewHint}" FontSize="11" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+ </StackPanel>
+ <Button Grid.Column="1" Content="✕" Width="36" Height="36" CornerRadius="18" Padding="0" VerticalAlignment="Top" Click="OnCloseTestPhotoClick" />
+ </Grid>
+ <Border Grid.Row="1" Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" ClipToBounds="True" Margin="0,0,0,12">
+ <Image x:Name="TestPhotoImage" Stretch="Uniform" />
+ </Border>
+ <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+ <TextBlock x:Name="TestPhotoStatusText" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,12,0" />
+ <Button Grid.Column="1" Content="{l:Tr Admin.TestPreviewClose}" CornerRadius="12" Padding="16,8" Click="OnCloseTestPhotoClick" />
+ </Grid>
+ </Grid>
  </Border>
  </Grid>
  </Grid>

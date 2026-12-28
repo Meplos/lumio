@@ -375,6 +375,7 @@ public partial class MainWindow : Window
         UpdateModeSelectorButtons();
         UpdateCornerGalleryThumbnail();
         UpdateReviewPrintControls();
+        UpdateGalleryPrintVisibility();
     }
 
     private void OnSettingsChanged(object? sender, BoothSettings newSettings)
@@ -865,16 +866,11 @@ public partial class MainWindow : Window
     {
         var settings = _settingsService.Current;
         var max = Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies);
-        if (!settings.PrintQuotaEnabled)
-            return max;
         return Math.Min(max, _printQuota.Remaining(settings.PrintQuotaLimit));
     }
 
-    private bool HasPrintQuotaLeft()
-    {
-        var settings = _settingsService.Current;
-        return !settings.PrintQuotaEnabled || _printQuota.Remaining(settings.PrintQuotaLimit) > 0;
-    }
+    private bool HasPrintQuotaLeft() =>
+        _printQuota.Remaining(_settingsService.Current.PrintQuotaLimit) > 0;
 
     private bool IsPrinterAvailableNow() => _printerAvailability.CanPrint(DateTime.UtcNow);
 
@@ -1243,8 +1239,7 @@ public partial class MainWindow : Window
 
             var settings = _settingsService.Current;
             requested = Math.Clamp(_selectedCopies, 1, Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies));
-            if (settings.PrintQuotaEnabled)
-                requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
+            requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
             if (requested <= 0)
                 return;
 
@@ -1254,7 +1249,7 @@ public partial class MainWindow : Window
             for (var i = 0; i < requested; i++)
             {
                 // One sheet per call (double strip sheet = one print).
-                if (!_printQuota.CanPrint(1, settings.PrintQuotaLimit, settings.PrintQuotaEnabled))
+                if (!_printQuota.CanPrint(1, settings.PrintQuotaLimit, quotaEnabled: true))
                     break;
                 await _printService.PrintPhotoAsync(_lastResultJpeg, settings.SelectedPrinter, copies: 1, borderless: settings.BorderlessPrint);
                 // Only accepted jobs are counted; a failed print never uses quota.
@@ -1354,6 +1349,7 @@ public partial class MainWindow : Window
     {
         var portrait = e.NewSize.Height > e.NewSize.Width;
         LiveViewImageControl.Stretch = portrait ? Stretch.Uniform : Stretch.UniformToFill;
+        ScreensaverPromptText.FontSize = portrait ? 44 : 68;
 
         UpdateBackdrop(e.NewSize);
     }
@@ -1749,7 +1745,7 @@ public partial class MainWindow : Window
         }
 
         var currentSettings = _settingsService.Current;
-        if (!_printQuota.CanPrint(1, currentSettings.PrintQuotaLimit, currentSettings.PrintQuotaEnabled))
+        if (!_printQuota.CanPrint(1, currentSettings.PrintQuotaLimit, quotaEnabled: true))
         {
             GalleryPrintButton.Visibility = Visibility.Collapsed;
             GalleryPrintStatusText.Visibility = Visibility.Visible;
@@ -1884,6 +1880,7 @@ public partial class MainWindow : Window
             UpdateModeSelectorButtons();
             UpdateCornerGalleryThumbnail();
             UpdateReviewPrintControls();
+            await InitializeCameraAsync(isReconnect: true);
         }
 
         _adminDialogOpen = false;
@@ -1928,6 +1925,7 @@ public partial class MainWindow : Window
         _screensaverAnimationStart = Environment.TickCount64;
         ScreensaverPromptScale.ScaleX = 1;
         ScreensaverPromptScale.ScaleY = 1;
+        UpdateScreensaverLights(0);
         if (_screensaverHaloTimer is null)
         {
             _screensaverHaloTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
@@ -1936,15 +1934,38 @@ public partial class MainWindow : Window
                 if (ScreensaverGrid.Visibility != Visibility.Visible)
                     return;
                 var t = (Environment.TickCount64 - _screensaverAnimationStart) / 1000.0;
-                ScreensaverHaloOuter.Opacity = 0.45 + 0.20 * Math.Sin(t * 0.7);
-                ScreensaverHaloInner.Opacity = 0.35 + 0.25 * Math.Sin(t * 1.1 + 1.3);
+                ScreensaverHaloOuter.Opacity = 0.22 + 0.10 * Math.Sin(t * 0.7);
+                ScreensaverHaloInner.Opacity = 0.17 + 0.12 * Math.Sin(t * 1.1 + 1.3);
                 // Gentle breathing scale: always visible (no opacity flicker).
                 var breath = 1.0 + 0.07 * (0.5 - 0.5 * Math.Cos(t * 1.6));
                 ScreensaverPromptScale.ScaleX = breath;
                 ScreensaverPromptScale.ScaleY = breath;
+                UpdateScreensaverLights(t);
             };
         }
         _screensaverHaloTimer.Start();
+    }
+
+    private void UpdateScreensaverLights(double t)
+    {
+        var width = ScreensaverGrid.ActualWidth;
+        var height = ScreensaverGrid.ActualHeight;
+        if (width <= 0 || height <= 0)
+            return;
+
+        var count = ScreensaverLightsCanvas.Children.Count;
+        for (var i = 0; i < count; i++)
+        {
+            if (ScreensaverLightsCanvas.Children[i] is not System.Windows.Shapes.Ellipse ellipse)
+                continue;
+
+            var phase = i * 1.37 + 0.4;
+            var speed = 0.075 + (i % 3) * 0.022;
+            var cx = (0.5 + 0.42 * Math.Sin(t * speed + phase)) * width;
+            var cy = (0.5 + 0.38 * Math.Cos(t * speed * 0.82 + phase * 1.7)) * height;
+            Canvas.SetLeft(ellipse, cx - ellipse.Width / 2);
+            Canvas.SetTop(ellipse, cy - ellipse.Height / 2);
+        }
     }
 
     private void HideScreensaver()

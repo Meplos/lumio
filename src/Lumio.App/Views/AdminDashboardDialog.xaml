@@ -206,15 +206,24 @@
  <ColumnDefinition Width="8" />
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
- <ComboBox x:Name="CameraSelectionComboBox" Grid.Column="0" Style="{StaticResource TouchComboBox}" />
+ <ComboBox x:Name="CameraSelectionComboBox" Grid.Column="0" Style="{StaticResource TouchComboBox}" SelectionChanged="OnCameraSelectionChanged" />
  <Button x:Name="RefreshCamerasButton" Grid.Column="2" Content="↻" Style="{StaticResource TouchGlassButton}" Padding="12,8" ToolTip="{l:Tr Admin.RescanCameras}" Click="OnRefreshHardwareClick" />
  </Grid>
+
+ <CheckBox x:Name="SimulationCameraCheckBox" Content="{l:Tr Camera.SimulationButton}" Foreground="White" FontSize="16" Margin="0,0,0,10" Checked="OnSimulationCameraChanged" Unchecked="OnSimulationCameraChanged" />
 
  <TextBlock x:Name="CameraDetectionStatusText"
  Text="{l:Tr Admin.DetectingCameras}"
  Style="{StaticResource Caption}"
  Foreground="{StaticResource TextSecondaryBrush}"
  Margin="0,0,0,10" />
+
+ <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Height="200" ClipToBounds="True" Margin="0,0,0,12">
+ <Grid>
+ <Image x:Name="CameraPreviewImage" Stretch="UniformToFill" />
+ <TextBlock x:Name="CameraPreviewStatusText" Text="{l:Tr Admin.DetectingCameras}" Style="{StaticResource Caption}" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="12" />
+ </Grid>
+ </Border>
 
  <CheckBox x:Name="MirrorLiveViewCheckBox"
  Content="{l:Tr Admin.MirrorLiveViewLong}"
@@ -524,7 +533,6 @@
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="16" Padding="18">
  <StackPanel>
  <TextBlock Text="{l:Tr Admin.QuotaSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
- <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" FontSize="16" Foreground="White" Margin="0,0,0,10" Checked="OnQuotaSettingChanged" Unchecked="OnQuotaSettingChanged" />
  <TextBlock Text="{l:Tr Admin.QuotaLimit}" Style="{StaticResource FieldLabel}" />
  <ComboBox x:Name="QuotaLimitComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" SelectionChanged="OnQuotaLimitChanged" />
  <TextBlock x:Name="QuotaStatusText" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,0,0,6" />

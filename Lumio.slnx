@@ -9,6 +9,7 @@
     <Project Path="src/Lumio.Core/Lumio.Core.csproj" />
     <Project Path="src/Lumio.Imaging/Lumio.Imaging.csproj" />
     <Project Path="src/Lumio.Printing/Lumio.Printing.csproj" />
+    <Project Path="src/Lumio.SimulatedPrinter/Lumio.SimulatedPrinter.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Lumio.Tests/Lumio.Tests.csproj" />

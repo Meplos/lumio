@@ -270,8 +270,8 @@
                     <Border x:Name="CountdownNumberBorder"
                             Width="220" Height="220"
                             CornerRadius="110"
-                            Background="{StaticResource AccentGradientBrush}"
-                            BorderBrush="{StaticResource AccentOrangeBrush}"
+                            Background="#E60B0A08"
+                            BorderBrush="{StaticResource AccentBrush}"
                             BorderThickness="3">
                         <Border.Effect>
                             <DropShadowEffect Color="#C9A75A" BlurRadius="45" ShadowDepth="0" Opacity="0.8" />
@@ -281,22 +281,37 @@
                                        Text="3"
                                        Style="{StaticResource DisplayTitle}"
                                        FontSize="96"
-                                       Foreground="#0B0A08"
+                                       Foreground="{StaticResource AccentOrangeBrush}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
-                            <Grid x:Name="CountdownCameraIcon" Width="120" Height="90" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Path Data="M 10,35 L 55,35 L 68,12 L 112,12 L 125,35 L 190,35 L 190,145 L 10,145 Z"
-                                      Fill="#0B0A08" Stretch="Fill" />
-                                <Ellipse Width="44" Height="44" Fill="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0" />
-                                <Ellipse Width="29" Height="29" Stroke="#0B0A08" StrokeThickness="5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0" />
+                            <Grid x:Name="CountdownCameraIcon" Width="86" Height="66" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Viewbox Stretch="Uniform">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M14.5 4 L9.5 4 L7 7 L4 7 A2 2 0 0 0 2 9 L2 18 A2 2 0 0 0 4 20 L20 20 A2 2 0 0 0 22 18 L22 9 A2 2 0 0 0 20 7 L17 7 Z M15 13 A3 3 0 1 1 9 13 A3 3 0 1 1 15 13 Z"
+                                              Fill="Transparent"
+                                              Stroke="{StaticResource AccentBrush}"
+                                              StrokeThickness="0.7"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round" />
+                                    </Canvas>
+                                </Viewbox>
                             </Grid>
-                            <Grid x:Name="CountdownGearIcon" Width="138" Height="138" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Grid x:Name="CountdownGearIcon" Width="98" Height="98" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform>
                                     <RotateTransform x:Name="CountdownGearRotate" Angle="0" />
                                 </Grid.RenderTransform>
-                                <Path Data="M 176.0,100.0 L 199.8,106.3 L 198.2,118.7 L 173.6,118.9 L 165.8,138.0 L 183.3,155.3 L 175.7,165.3 L 154.3,153.2 L 138.0,165.8 L 144.5,189.6 L 132.9,194.4 L 120.4,173.2 L 100.0,176.0 L 93.7,199.8 L 81.3,198.2 L 81.1,173.6 L 62.0,165.8 L 44.7,183.3 L 34.7,175.7 L 46.8,154.3 L 34.2,138.0 L 10.4,144.5 L 5.6,132.9 L 26.8,120.4 L 24.0,100.0 L 0.2,93.7 L 1.8,81.3 L 26.4,81.1 L 34.2,62.0 L 16.7,44.7 L 24.3,34.7 L 45.7,46.8 L 62.0,34.2 L 55.5,10.4 L 67.1,5.6 L 79.6,26.8 L 100.0,24.0 L 106.3,0.2 L 118.7,1.8 L 118.9,26.4 L 138.0,34.2 L 155.3,16.7 L 165.3,24.3 L 153.2,45.7 L 165.8,62.0 L 189.6,55.5 L 194.4,67.1 L 173.2,79.6 Z"
-                                      Fill="#0B0A08" Stretch="Uniform" />
-                                <Ellipse Width="35" Height="35" Fill="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Viewbox Stretch="Uniform">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"
+                                              Fill="Transparent"
+                                              Stroke="{StaticResource AccentBrush}"
+                                              StrokeThickness="0.55"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round" />
+                                    </Canvas>
+                                </Viewbox>
                             </Grid>
                         </Grid>
                     </Border>
@@ -542,7 +557,7 @@
             <Ellipse x:Name="ScreensaverHaloOuter"
                      Width="760" Height="760"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                     IsHitTestVisible="False" Opacity="0.35">
+                     IsHitTestVisible="False" Opacity="0.20">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
                         <GradientStop Color="#1FC9A75A" Offset="0.0" />
@@ -554,7 +569,7 @@
             <Ellipse x:Name="ScreensaverHaloInner"
                      Width="340" Height="340"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                     IsHitTestVisible="False" Opacity="0.25">
+                     IsHitTestVisible="False" Opacity="0.15">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
                         <GradientStop Color="#26E7CD8A" Offset="0.0" />
@@ -563,9 +578,85 @@
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
+            <Canvas x:Name="ScreensaverLightsCanvas" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="14" Height="14" Opacity="0.45">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="9" Height="9" Opacity="0.35">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="18" Height="18" Opacity="0.3">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="7" Height="7" Opacity="0.5">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="12" Height="12" Opacity="0.4">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="10" Height="10" Opacity="0.32">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="16" Height="16" Opacity="0.28">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="8" Height="8" Opacity="0.42">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFE7CD8A" Offset="0.0" />
+                        <GradientStop Color="#99C9A75A" Offset="0.35" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            </Canvas>
             <TextBlock x:Name="ScreensaverPromptText"
                        Text="{l:Tr Screensaver.TapToStart}"
-                       Style="{StaticResource H2}"
+                       FontFamily="{StaticResource DisplayFont}"
+                       FontSize="68"
+                       FontWeight="Bold"
                        Foreground="{StaticResource AccentOrangeBrush}"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
@@ -573,6 +664,9 @@
                        TextWrapping="Wrap"
                        Margin="32"
                        RenderTransformOrigin="0.5,0.5">
+                <TextBlock.Effect>
+                    <DropShadowEffect Color="#C9A75A" BlurRadius="34" ShadowDepth="0" Opacity="0.75" />
+                </TextBlock.Effect>
                 <TextBlock.RenderTransform>
                     <ScaleTransform x:Name="ScreensaverPromptScale" ScaleX="1" ScaleY="1" />
                 </TextBlock.RenderTransform>
