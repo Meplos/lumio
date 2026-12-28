@@ -6,7 +6,6 @@
   "AdminPin": "1234",
   "EnableSinglePhoto": true,
   "EnableDoubleStrip": true,
-  "EnableQuad": false,
   "EnableGif": false,
   "EnableBoomerang": false,
   "EnableVideoMessages": false,

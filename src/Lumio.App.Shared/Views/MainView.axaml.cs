@@ -85,8 +85,7 @@ public partial class MainView : UserControl
         _printQuota = new PrintQuotaService();
         _adminTapPolicy = new AdminTapPolicy(_startedAt);
 
-        _activeTemplate = _templateStore.GetById(_settingsService.Current.SelectedTemplateId)
-                          ?? BuiltInTemplates.CreateSinglePhotoPostcard();
+        _activeTemplate = BuiltInTemplates.CreateForMode(BoothMode.SinglePhoto);
 
     }
 
@@ -230,8 +229,7 @@ public partial class MainView : UserControl
 
         UpdateIdleLayout();
 
-        // Mode pills: one row in landscape, 2 columns x 3 rows in portrait
-        Button[] modeButtons = [ModeSingleButton, ModeQuadButton, ModeStripButton, ModeGifButton, ModeBoomerangButton, ModeVideoButton];
+        Button[] modeButtons = [ModeSingleButton, ModeStripButton, ModeGifButton, ModeBoomerangButton, ModeVideoButton];
         var columns = portrait ? 2 : modeButtons.Length;
         ModeSelectorGrid.ColumnDefinitions.Clear();
         ModeSelectorGrid.RowDefinitions.Clear();
@@ -996,13 +994,18 @@ public partial class MainView : UserControl
         ShowReview(capturedPhotos[0]);
     }
 
-    /// <summary>Returns the frame for the next photo: random among saved frames or the admin's fixed choice.</summary>
+    /// <summary>
+    /// Returns the frame for the next photo according to the active capture mode: classic mode only uses
+    /// classic frames and double-strip mode only uses strip frames.
+    /// </summary>
     private BoothFrame? ResolveFrameForPhoto(BoothSettings settings)
     {
+        var category = _activeMode == BoothMode.CollageStrip ? FrameCategory.Strip : FrameCategory.Classic;
+        var selectedFrameId = category == FrameCategory.Strip ? settings.SelectedStripFrameId : settings.SelectedFrameId;
         if (!settings.RandomFrameEnabled)
-            return _frameStore.GetById(settings.SelectedFrameId);
+            return _frameStore.GetById(selectedFrameId, category);
 
-        var frame = _frameStore.GetRandomFrame(_lastRandomFrameId);
+        var frame = _frameStore.GetRandomFrame(_lastRandomFrameId, category: category);
         _lastRandomFrameId = frame?.Id;
         return frame;
     }
@@ -1072,7 +1075,8 @@ public partial class MainView : UserControl
             logoPosition: settings.LogoPosition,
             embedEventText: settings.EmbedEventTextOnPhotos,
             renderScale: 2.0f,
-            frame: ResolveFrameForPhoto(settings)));
+            frame: ResolveFrameForPhoto(settings),
+            logoImagePath: settings.CustomLogoPath));
 
         if (settings.BeautyFilterStrength > 0)
         {
@@ -1428,7 +1432,6 @@ public partial class MainView : UserControl
 
     // ==================== MODES ====================
     private void OnSelectModeSingleClick(object? sender, RoutedEventArgs e) => SetMode(BoothMode.SinglePhoto);
-    private void OnSelectModeQuadClick(object? sender, RoutedEventArgs e) => SetMode(BoothMode.CollageQuad);
     private void OnSelectModeStripClick(object? sender, RoutedEventArgs e) => SetMode(BoothMode.CollageStrip);
     private void OnSelectModeGifClick(object? sender, RoutedEventArgs e) => SetMode(BoothMode.Gif);
     private void OnSelectModeBoomerangClick(object? sender, RoutedEventArgs e) => SetMode(BoothMode.Boomerang);
@@ -1437,12 +1440,8 @@ public partial class MainView : UserControl
     private void SetMode(BoothMode mode)
     {
         _activeMode = mode;
-        _activeTemplate = mode switch
-        {
-            BoothMode.CollageQuad => _templateStore.GetById("quad-10x15") ?? BuiltInTemplates.CreateQuadCollage(),
-            BoothMode.CollageStrip => _templateStore.GetById("double-strip-10x15") ?? BuiltInTemplates.CreateDoubleStripForSelphy(),
-            _ => _templateStore.GetById(_settingsService.Current.SelectedTemplateId) ?? BuiltInTemplates.CreateSinglePhotoPostcard(),
-        };
+        // The capture mode is authoritative; previous template-selection settings must never override it.
+        _activeTemplate = BuiltInTemplates.CreateForMode(mode);
         UpdateModeButtons();
     }
 
@@ -1450,7 +1449,6 @@ public partial class MainView : UserControl
     {
         var settings = _settingsService.Current;
         ModeSingleButton.IsVisible = settings.EnableSinglePhoto;
-        ModeQuadButton.IsVisible = settings.EnableQuad;
         ModeStripButton.IsVisible = settings.EnableDoubleStrip;
         ModeGifButton.IsVisible = settings.EnableGif;
         ModeBoomerangButton.IsVisible = settings.EnableBoomerang;
@@ -1458,7 +1456,7 @@ public partial class MainView : UserControl
 
         if (!settings.IsModeEnabled(_activeMode))
         {
-            var fallback = new[] { BoothMode.SinglePhoto, BoothMode.CollageStrip, BoothMode.CollageQuad, BoothMode.Gif, BoothMode.Boomerang, BoothMode.VideoMessage }
+            var fallback = new[] { BoothMode.SinglePhoto, BoothMode.CollageStrip, BoothMode.Gif, BoothMode.Boomerang, BoothMode.VideoMessage }
                 .Cast<BoothMode?>()
                 .FirstOrDefault(m => settings.IsModeEnabled(m!.Value));
             if (fallback is { } next)
@@ -1482,7 +1480,6 @@ public partial class MainView : UserControl
             button.FontWeight = selected ? FontWeight.Bold : FontWeight.SemiBold;
         }
         StyleModeButton(ModeSingleButton, _activeMode == BoothMode.SinglePhoto);
-        StyleModeButton(ModeQuadButton, _activeMode == BoothMode.CollageQuad);
         StyleModeButton(ModeStripButton, _activeMode == BoothMode.CollageStrip);
         StyleModeButton(ModeGifButton, _activeMode == BoothMode.Gif);
         StyleModeButton(ModeBoomerangButton, _activeMode == BoothMode.Boomerang);
@@ -1490,7 +1487,6 @@ public partial class MainView : UserControl
 
         StartButtonLabel.Text = _activeMode switch
         {
-            BoothMode.CollageQuad => L.T("Start.Collage"),
             BoothMode.CollageStrip => L.T("Start.Strip"),
             BoothMode.Gif => L.T("Start.Gif"),
             BoothMode.Boomerang => L.T("Start.Boomerang"),
@@ -1499,7 +1495,6 @@ public partial class MainView : UserControl
         };
         StartButtonIcon.Text = _activeMode switch
         {
-            BoothMode.CollageQuad => "🖼️",
             BoothMode.CollageStrip => "🎞️",
             BoothMode.Gif => "🎬",
             BoothMode.Boomerang => "⚡",

@@ -48,6 +48,32 @@ public class ModeAndGalleryDefaultsTests
     }
 
     [Fact]
+    public void BuiltInLayouts_FollowTheCaptureMode_NotLegacyTemplateSelection()
+    {
+        var classic = BuiltInTemplates.CreateForMode(BoothMode.SinglePhoto);
+        Assert.Equal("single-10x15", classic.Id);
+        Assert.Equal(1, classic.RequiredPhotosCount);
+
+        var strip = BuiltInTemplates.CreateForMode(BoothMode.CollageStrip);
+        Assert.Equal("double-strip-10x15", strip.Id);
+        Assert.Equal(4, strip.RequiredPhotosCount);
+        Assert.Equal(600, strip.CutLineX);
+    }
+
+    [Fact]
+    public void LegacyTemplateAndQuadSettings_AreIgnoredAndNotPersisted()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<BoothSettings>(
+            """{"SelectedTemplateId":"double-strip-10x15","EnableQuad":true}""")!;
+        settings.Normalize();
+
+        Assert.False(settings.EnableQuad);
+        var json = System.Text.Json.JsonSerializer.Serialize(settings);
+        Assert.DoesNotContain("SelectedTemplateId", json);
+        Assert.DoesNotContain("EnableQuad", json);
+    }
+
+    [Fact]
     public void Normalize_SnapsQuotaLimitToAllowedValues()
     {
         var settings = new BoothSettings { PrintQuotaLimit = 250, MaxPrintCopiesPerSession = 99 };

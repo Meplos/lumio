@@ -112,4 +112,150 @@ public class CollageTests
         var rightPixel = bitmap.GetPixel(900, 240);
         Assert.Equal(leftPixel, rightPixel);
     }
+
+    [Fact]
+    public void Render_WithStripFrame_MapsFourPhotosAndKeepsCutGuide()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"lumio_strip_render_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var framePath = Path.Combine(tempDir, "strip.png");
+            using (var frameBitmap = new SKBitmap(new SKImageInfo(400, 800, SKColorType.Bgra8888, SKAlphaType.Premul)))
+            {
+                using (var canvas = new SKCanvas(frameBitmap))
+                {
+                    canvas.Clear(SKColors.DodgerBlue);
+                    using var clearPaint = new SKPaint { Color = SKColors.Transparent, BlendMode = SKBlendMode.Src };
+                    for (var i = 0; i < 4; i++)
+                        canvas.DrawRect(new SKRect(50, 40 + i * 180, 350, 180 + i * 180), clearPaint);
+                }
+                using var frameImage = SKImage.FromBitmap(frameBitmap);
+                using var frameData = frameImage.Encode(SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(framePath, frameData.ToArray());
+            }
+
+            var store = new FrameStore(Path.Combine(tempDir, "frames"));
+            var frame = store.ImportPng(framePath, category: FrameCategory.Strip);
+            var template = new BoothTemplate
+            {
+                Width = 400,
+                Height = 800,
+                BackgroundColorHex = "#000000",
+                Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 400, Height = 800 }],
+            };
+            var photos = new[]
+            {
+                CreateSamplePhoto(200, 200, SKColors.Red),
+                CreateSamplePhoto(200, 200, SKColors.Lime),
+                CreateSamplePhoto(200, 200, SKColors.Blue),
+                CreateSamplePhoto(200, 200, SKColors.Yellow),
+            };
+
+            var rendered = new CollageRenderer().Render(
+                template,
+                photos,
+                embedLogo: false,
+                embedEventText: false,
+                frame: frame);
+
+            using var bitmap = SKBitmap.Decode(rendered);
+            Assert.Equal(400, bitmap.Width);
+            Assert.Equal(800, bitmap.Height);
+
+            var center0 = bitmap.GetPixel(200, 110);
+            var center1 = bitmap.GetPixel(200, 290);
+            var center2 = bitmap.GetPixel(200, 470);
+            var center3 = bitmap.GetPixel(200, 650);
+            Assert.True(center0.Red > 170 && center0.Green < 100, $"photo 1 expected red, was {center0}");
+            Assert.True(center1.Green > 170 && center1.Red < 110, $"photo 2 expected green, was {center1}");
+            Assert.True(center2.Blue > 170 && center2.Red < 100, $"photo 3 expected blue, was {center2}");
+            Assert.True(center3.Red > 170 && center3.Green > 170 && center3.Blue < 110, $"photo 4 expected yellow, was {center3}");
+
+            // The central dashed cut guide is still present on the opaque frame.
+            var framePixel = bitmap.GetPixel(180, 20);
+            var cutPixel = bitmap.GetPixel(200, 10);
+            var maxDiff = Math.Max(Math.Abs(framePixel.Red - cutPixel.Red),
+                Math.Max(Math.Abs(framePixel.Green - cutPixel.Green), Math.Abs(framePixel.Blue - cutPixel.Blue)));
+            Assert.True(maxDiff > 15, $"expected a visible cut guide at the centre, frame={framePixel}, cut={cutPixel}");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Render_DoesNotEmbedLumioLogoByDefault()
+    {
+        var template = new BoothTemplate
+        {
+            Width = 400,
+            Height = 300,
+            BackgroundColorHex = "#000000",
+            Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 400, Height = 300 }],
+        };
+        var renderer = new CollageRenderer();
+
+        var rendered = renderer.Render(
+            template,
+            [CreateSamplePhoto(400, 300, SKColors.Red)],
+            embedLogo: true,
+            logoPosition: "BottomRight",
+            embedEventText: false);
+
+        using var bitmap = SKBitmap.Decode(rendered);
+        var bottomRight = bitmap.GetPixel(340, 230);
+        Assert.True(bottomRight.Red > 180 && bottomRight.Green < 90 && bottomRight.Blue < 90,
+            $"the former Lumio logo area should stay plain photo, was {bottomRight}");
+    }
+
+    [Fact]
+    public void Render_WithCustomLogo_DrawsTheAdminsLogoInTheSelectedCorner()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"lumio_logo_render_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var logoPath = Path.Combine(tempDir, "logo.png");
+            using (var logoBitmap = new SKBitmap(new SKImageInfo(40, 20, SKColorType.Bgra8888, SKAlphaType.Premul)))
+            {
+                using (var canvas = new SKCanvas(logoBitmap))
+                    canvas.Clear(SKColors.DodgerBlue);
+                using var logoImage = SKImage.FromBitmap(logoBitmap);
+                using var logoData = logoImage.Encode(SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(logoPath, logoData.ToArray());
+            }
+
+            var template = new BoothTemplate
+            {
+                Width = 400,
+                Height = 300,
+                BackgroundColorHex = "#000000",
+                Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 400, Height = 300 }],
+            };
+            var renderer = new CollageRenderer();
+
+            var rendered = renderer.Render(
+                template,
+                [CreateSamplePhoto(400, 300, SKColors.Red)],
+                embedLogo: true,
+                logoPosition: "BottomRight",
+                embedEventText: false,
+                logoImagePath: logoPath);
+
+            using var bitmap = SKBitmap.Decode(rendered);
+            var logoCenter = bitmap.GetPixel(304, 234);
+            Assert.True(logoCenter.Blue > 170 && logoCenter.Red < 90,
+                $"the custom logo should be visible in the bottom-right corner, was {logoCenter}");
+            var topLeft = bitmap.GetPixel(10, 10);
+            Assert.True(topLeft.Red > 180 && topLeft.Blue < 90, $"the photo should stay visible elsewhere, was {topLeft}");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

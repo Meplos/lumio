@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Lumio.Core.Camera;
 
 namespace Lumio.Core.Settings;
@@ -105,10 +106,23 @@ public sealed class BoothSettings
     public string? DeletePin { get; set; }
 
     public string EffectiveDeletePin => string.IsNullOrEmpty(DeletePin) ? AdminPin : DeletePin;
-    public string SelectedTemplateId { get; set; } = "single-10x15";
 
-    /// <summary>Id of the transparent PNG frame to place on top of photos; null = photo without frame.</summary>
+    /// <summary>Id of the classic transparent PNG frame to place on classic photos; null = no frame.</summary>
     public string? SelectedFrameId { get; set; }
+
+    /// <summary>Id of the strip ("bandelette") transparent PNG frame; null = no frame.</summary>
+    public string? SelectedStripFrameId { get; set; }
+
+    /// <summary>Returns the selected frame id for the mode's category (classic vs. strip).</summary>
+    public string? GetSelectedFrameId(bool strip) => strip ? SelectedStripFrameId : SelectedFrameId;
+
+    public void SetSelectedFrameId(bool strip, string? frameId)
+    {
+        if (strip)
+            SelectedStripFrameId = frameId;
+        else
+            SelectedFrameId = frameId;
+    }
 
     /// <summary>Pick a random saved PNG frame for every photo instead of always using <see cref="SelectedFrameId"/>.</summary>
     public bool RandomFrameEnabled { get; set; } = true;
@@ -136,6 +150,9 @@ public sealed class BoothSettings
     /// <summary>Guest modes shown on the start screen; all can be toggled in the admin menu.</summary>
     public bool EnableSinglePhoto { get; set; } = true;
     public bool EnableDoubleStrip { get; set; } = true;
+
+    /// <summary>Legacy "4 photos" mode, no longer offered or persisted.</summary>
+    [JsonIgnore]
     public bool EnableQuad { get; set; } = false;
     public bool EnableGif { get; set; } = false;
     public bool EnableBoomerang { get; set; } = false;
@@ -149,8 +166,11 @@ public sealed class BoothSettings
     /// <summary>Total sheets allowed when the quota is enabled: one of 100, 200, 300 or 400.</summary>
     public int PrintQuotaLimit { get; set; } = DefaultPrintQuota;
 
-    /// <summary>Whether to embed the Lumio logo in a corner of captured photos.</summary>
-    public bool EmbedLogoOnPhotos { get; set; } = true;
+    /// <summary>Whether to embed the admin's own logo in a corner of captured photos.</summary>
+    public bool EmbedLogoOnPhotos { get; set; } = false;
+
+    /// <summary>Path of the logo imported by the admin; null = no logo is added to the photos.</summary>
+    public string? CustomLogoPath { get; set; }
 
     /// <summary>Position of the embedded logo: "BottomRight", "BottomLeft", "TopRight", "TopLeft", "None".</summary>
     public string LogoPosition { get; set; } = "BottomRight";
@@ -180,6 +200,10 @@ public sealed class BoothSettings
         VideoMessageDurationSeconds = Math.Clamp(VideoMessageDurationSeconds, MinVideoDuration, MaxVideoDuration);
 
         BeautyFilterStrength = Math.Clamp(BeautyFilterStrength, 0, 3);
+        CustomLogoPath = string.IsNullOrWhiteSpace(CustomLogoPath) ? null : CustomLogoPath.Trim();
+        if (CustomLogoPath is null)
+            EmbedLogoOnPhotos = false;
+        EnableQuad = false;
         if (string.IsNullOrWhiteSpace(EventName))
             EventName = Lumio.Core.Localization.L.T("Settings.DefaultEventName");
 

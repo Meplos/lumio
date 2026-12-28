@@ -209,6 +209,16 @@ public static class BuiltInTemplates
         };
     }
 
+    /// <summary>
+    /// Built-in layout for a capture mode. The capture mode is authoritative: classic photo always uses a
+    /// classic postcard layout and double strip always uses the four-photo strip sheet.
+    /// </summary>
+    public static BoothTemplate CreateForMode(Lumio.Core.Session.BoothMode mode) => mode switch
+    {
+        Lumio.Core.Session.BoothMode.CollageStrip => CreateDoubleStripForSelphy(),
+        _ => CreateSinglePhotoPostcard(),
+    };
+
     public static IReadOnlyList<BoothTemplate> GetAll() =>
     [
         CreateSinglePhotoPostcard(),

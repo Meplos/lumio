@@ -14,8 +14,4 @@
     <ProjectReference Include="..\Lumio.Core\Lumio.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="Assets\logo_round.png" />
-  </ItemGroup>
-
 </Project>

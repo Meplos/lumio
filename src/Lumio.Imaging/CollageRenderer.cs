@@ -4,32 +4,6 @@ namespace Lumio.Imaging;
 
 public sealed class CollageRenderer
 {
-    private static SKBitmap? _logoBitmap;
-    private static readonly object _logoLock = new();
-
-    private static SKBitmap? GetLogoBitmap()
-    {
-        if (_logoBitmap is not null)
-            return _logoBitmap;
-
-        lock (_logoLock)
-        {
-            if (_logoBitmap is not null)
-                return _logoBitmap;
-
-            try
-            {
-                using var stream = typeof(CollageRenderer).Assembly.GetManifestResourceStream("Lumio.Imaging.Assets.logo_round.png");
-                if (stream is not null)
-                {
-                    _logoBitmap = SKBitmap.Decode(stream);
-                }
-            }
-            catch { }
-            return _logoBitmap;
-        }
-    }
-
     public byte[] Render(
         BoothTemplate template,
         IReadOnlyList<byte[]> photoJpegs,
@@ -39,7 +13,8 @@ public sealed class CollageRenderer
         string logoPosition = "BottomRight",
         bool embedEventText = true,
         float renderScale = 1.0f,
-        BoothFrame? frame = null)
+        BoothFrame? frame = null,
+        string? logoImagePath = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(photoJpegs);
@@ -85,6 +60,8 @@ public sealed class CollageRenderer
         {
             var slot = photoSlots[i];
             var photoIndex = slot.Index >= 0 ? slot.Index : i;
+            if (frame is { IsStrip: true })
+                photoIndex %= frame.RequiredPhotosCount;
             var photoData = photoIndex < photoJpegs.Count ? photoJpegs[photoIndex] : (photoJpegs.Count > 0 ? photoJpegs[0] : null);
             if (photoData is null) continue;
 
@@ -95,21 +72,6 @@ public sealed class CollageRenderer
             if (photoBitmap is null) continue;
 
             DrawPhotoInSlot(canvas, photoBitmap, slot);
-        }
-
-        // 2b. Subtle cutting guide between identical strips (e.g. double strip)
-        if (template.CutLineX is { } cutX && cutX > 0 && cutX < template.Width)
-        {
-            using var dash = SKPathEffect.CreateDash([12f, 12f], 0f);
-            using var cutPaint = new SKPaint
-            {
-                IsAntialias = true,
-                Style = SKPaintStyle.Stroke,
-                StrokeWidth = 2f,
-                Color = new SKColor(130, 130, 130, 150),
-                PathEffect = dash
-            };
-            canvas.DrawLine(cutX, 0, cutX, template.Height, cutPaint);
         }
 
         // 3. Draw the transparent PNG frame on top of the photos
@@ -125,6 +87,24 @@ public sealed class CollageRenderer
                     frameOffsetY + frame.Height * frameScale);
                 canvas.DrawBitmap(frameBitmap, destRect, new SKSamplingOptions(SKFilterMode.Linear), null);
             }
+        }
+
+        // 3b. Subtle cutting guide between identical strips (e.g. double strip)
+        float? cutLineX = template.CutLineX;
+        if (frame is { IsStrip: true } && frame.Width > 0)
+            cutLineX = frameOffsetX + (frame.CutLineX ?? frame.Width / 2f) * frameScale;
+        if (cutLineX is { } cutX && cutX > 0 && cutX < template.Width)
+        {
+            using var dash = SKPathEffect.CreateDash([12f, 12f], 0f);
+            using var cutPaint = new SKPaint
+            {
+                IsAntialias = true,
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = 2f,
+                Color = new SKColor(130, 130, 130, 150),
+                PathEffect = dash
+            };
+            canvas.DrawLine(cutX, 0, cutX, template.Height, cutPaint);
         }
 
         // 4. Draw Dynamic Text Elements
@@ -165,36 +145,42 @@ public sealed class CollageRenderer
             }
         }
 
-        // 5. Draw Lumio Logo in selected corner
-        if (embedLogo && !string.Equals(logoPosition, "None", StringComparison.OrdinalIgnoreCase))
+        // 5. Draw the admin's own logo in the selected corner (no Lumio branding is added)
+        if (embedLogo
+            && !string.Equals(logoPosition, "None", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(logoImagePath)
+            && File.Exists(logoImagePath))
         {
-            var logo = GetLogoBitmap();
-            if (logo != null)
+            try
             {
-                var logoSize = Math.Max(70f, template.Height * 0.08f);
-                var margin = 36f;
-                var destX = logoPosition.ToLowerInvariant() switch
+                using var logo = SKBitmap.Decode(logoImagePath);
+                if (logo is { Width: > 0, Height: > 0 })
                 {
-                    "bottomleft" or "topleft" => margin,
-                    _ => template.Width - logoSize - margin,
-                };
-                var destY = logoPosition.ToLowerInvariant() switch
-                {
-                    "topleft" or "topright" => margin,
-                    _ => template.Height - logoSize - margin,
-                };
+                    var maxLogoHeight = Math.Max(70f, template.Height * 0.08f);
+                    var maxLogoWidth = Math.Max(120f, template.Width * 0.25f);
+                    var logoScale = Math.Min(maxLogoHeight / logo.Height, maxLogoWidth / logo.Width);
+                    var logoWidth = logo.Width * logoScale;
+                    var logoHeight = logo.Height * logoScale;
+                    var margin = 36f;
+                    var position = logoPosition.ToLowerInvariant();
+                    var destX = position switch
+                    {
+                        "bottomleft" or "topleft" => margin,
+                        _ => template.Width - logoWidth - margin,
+                    };
+                    var destY = position switch
+                    {
+                        "topleft" or "topright" => margin,
+                        _ => template.Height - logoHeight - margin,
+                    };
 
-                var logoRect = new SKRect(destX, destY, destX + logoSize, destY + logoSize);
-
-                // Subtle circular backdrop glow for visibility on both dark and bright photos
-                using var glowPaint = new SKPaint
-                {
-                    Color = new SKColor(16, 16, 32, 160),
-                    IsAntialias = true,
-                };
-                canvas.DrawRoundRect(new SKRoundRect(logoRect, logoSize / 2f, logoSize / 2f), glowPaint);
-
-                canvas.DrawBitmap(logo, logoRect, new SKSamplingOptions(SKFilterMode.Linear), null);
+                    var logoRect = new SKRect(destX, destY, destX + logoWidth, destY + logoHeight);
+                    canvas.DrawBitmap(logo, logoRect, new SKSamplingOptions(SKFilterMode.Linear), null);
+                }
+            }
+            catch
+            {
+                // An unreadable custom logo must not prevent the photo from being saved.
             }
         }
 

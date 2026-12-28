@@ -60,15 +60,19 @@ public partial class AdminDashboardDialog : UserControl
     private readonly SelphyPrintService _printService;
     private readonly TemplateStore _templateStore;
     private readonly FrameStore _frameStore;
+    private readonly LogoStore _logoStore;
     private readonly PrintQuotaService _printQuota;
     private TextBox? _currentFocusedTextBox;
     private UiTimer? _hardwareScanTimer;
     private int _isScanningHardware;
     private string? _selectedFrameId;
+    private string? _selectedStripFrameId;
     private BoothFrame? _editingFrame;
     private int _editingSlotIndex;
     private double _framePreviewScale = 1.0;
     private bool _updatingFrameEditor;
+    private string? _customLogoPath;
+    private Bitmap? _logoPreviewBitmap;
     private Bitmap? _framePreviewBitmap;
     private readonly List<Bitmap> _frameThumbnails = [];
     private readonly List<Border> _frameSlotBorders = [];
@@ -91,7 +95,8 @@ public partial class AdminDashboardDialog : UserControl
         SelphyPrintService? printService = null,
         TemplateStore? templateStore = null,
         PrintQuotaService? printQuota = null,
-        FrameStore? frameStore = null)
+        FrameStore? frameStore = null,
+        LogoStore? logoStore = null)
     {
         InitializeComponent();
         _settingsService = settingsService;
@@ -99,10 +104,14 @@ public partial class AdminDashboardDialog : UserControl
         _printService = printService ?? new SelphyPrintService();
         _templateStore = templateStore ?? new TemplateStore();
         _frameStore = frameStore ?? new FrameStore();
+        _logoStore = logoStore ?? new LogoStore();
         _printQuota = printQuota ?? new PrintQuotaService();
-        _selectedFrameId = _settingsService.Current.SelectedFrameId;
-        if (_frameStore.GetById(_selectedFrameId) is null)
-            _selectedFrameId = null;
+        _selectedFrameId = _frameStore.GetById(_settingsService.Current.SelectedFrameId, FrameCategory.Classic)?.Id;
+        _selectedStripFrameId = _frameStore.GetById(_settingsService.Current.SelectedStripFrameId, FrameCategory.Strip)?.Id;
+        var configuredLogo = _settingsService.Current.CustomLogoPath;
+        _customLogoPath = !string.IsNullOrWhiteSpace(configuredLogo) && File.Exists(configuredLogo)
+            ? configuredLogo
+            : _logoStore.GetLogoPath();
         _printQuota.Changed += OnPrintQuotaChanged;
 
         LoadSettings();
@@ -110,7 +119,6 @@ public partial class AdminDashboardDialog : UserControl
         _ = PopulateCameraOptionsAsync();
         PopulateDslrOptions();
         PopulatePrinterOptions();
-        PopulateTemplateOptions();
         PopulateFramesList();
         PopulateBrandingOptions();
         PopulateUsbDrives();
@@ -121,6 +129,7 @@ public partial class AdminDashboardDialog : UserControl
             _hardwareScanTimer = null;
             _printQuota.Changed -= OnPrintQuotaChanged;
             DisposeFrameBitmaps();
+            DisposeLogoBitmap();
         };
 
         _hardwareScanTimer = new UiTimer
@@ -162,7 +171,6 @@ public partial class AdminDashboardDialog : UserControl
         ReviewUpDown.Value = current.ReviewSeconds;
         ModeSingleCheckBox.IsChecked = current.EnableSinglePhoto;
         ModeDoubleStripCheckBox.IsChecked = current.EnableDoubleStrip;
-        ModeQuadCheckBox.IsChecked = current.EnableQuad;
         ModeGifCheckBox.IsChecked = current.EnableGif;
         ModeBoomerangCheckBox.IsChecked = current.EnableBoomerang;
         ModeVideoCheckBox.IsChecked = current.EnableVideoMessages;
@@ -309,27 +317,6 @@ public partial class AdminDashboardDialog : UserControl
         }
     }
 
-    private void PopulateTemplateOptions()
-    {
-        try
-        {
-            var templates = _templateStore.GetAllTemplates();
-            var options = templates.Select(t => new TemplateOptionItem(L.F("Admin.TemplateOption", t.Name, t.RequiredPhotosCount), t.Id)).ToList();
-
-            TemplateSelectionComboBox.ItemsSource = options;
-
-            var current = _settingsService.Current;
-            var selected = options.FirstOrDefault(o => o.Id == current.SelectedTemplateId)
-                           ?? options.FirstOrDefault();
-
-            TemplateSelectionComboBox.SelectedItem = selected;
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Template enumeration error: {ex.Message}");
-        }
-    }
-
     private void PopulateBrandingOptions()
     {
         var logoPositions = new List<LogoPositionOption>
@@ -352,11 +339,90 @@ public partial class AdminDashboardDialog : UserControl
         EventTextFormatComboBox.ItemsSource = textFormats;
 
         var current = _settingsService.Current;
-        ShowLogoCheckBox.IsChecked = current.EmbedLogoOnPhotos;
         LogoPositionComboBox.SelectedItem = logoPositions.FirstOrDefault(o => o.Id.Equals(current.LogoPosition, StringComparison.OrdinalIgnoreCase)) ?? logoPositions[0];
+        UpdateLogoPreview();
+        ShowLogoCheckBox.IsChecked = current.EmbedLogoOnPhotos && _customLogoPath is not null;
 
         ShowEventTextCheckBox.IsChecked = current.EmbedEventTextOnPhotos;
         EventTextFormatComboBox.SelectedItem = textFormats.FirstOrDefault(o => o.Id.Equals(current.EventTextFormat, StringComparison.OrdinalIgnoreCase)) ?? textFormats[0];
+    }
+
+    private void DisposeLogoBitmap()
+    {
+        try { _logoPreviewBitmap?.Dispose(); } catch { }
+        _logoPreviewBitmap = null;
+    }
+
+    private void UpdateLogoPreview(string? statusMessage = null)
+    {
+        DisposeLogoBitmap();
+        var hasLogo = !string.IsNullOrWhiteSpace(_customLogoPath) && File.Exists(_customLogoPath);
+        if (hasLogo)
+        {
+            try
+            {
+                _logoPreviewBitmap = new Bitmap(_customLogoPath!);
+                LogoPreviewImage.Source = _logoPreviewBitmap;
+            }
+            catch
+            {
+                hasLogo = false;
+                LogoPreviewImage.Source = null;
+            }
+        }
+        else
+        {
+            LogoPreviewImage.Source = null;
+        }
+
+        LogoStatusText.Text = statusMessage ?? (hasLogo
+            ? L.F("Admin.LogoCurrent", Path.GetFileName(_customLogoPath!))
+            : L.T("Admin.LogoNoneImported"));
+        RemoveLogoButton.IsEnabled = hasLogo;
+        ShowLogoCheckBox.IsEnabled = hasLogo;
+    }
+
+    private async void OnImportLogoClick(object? sender, RoutedEventArgs e)
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null) return;
+
+        try
+        {
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = L.T("Admin.LogoDialogTitle"),
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType(L.T("Admin.LogoFileType"))
+                    {
+                        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"],
+                        AppleUniformTypeIdentifiers = ["public.image"],
+                        MimeTypes = ["image/png", "image/jpeg", "image/webp", "image/bmp"],
+                    }
+                ],
+            });
+            if (files.Count == 0)
+                return;
+
+            await using var stream = await files[0].OpenReadAsync();
+            _customLogoPath = _logoStore.Import(stream, files[0].Name);
+            ShowLogoCheckBox.IsChecked = true;
+            UpdateLogoPreview(L.T("Admin.LogoImported"));
+        }
+        catch (Exception ex)
+        {
+            UpdateLogoPreview(L.F("Admin.LogoImportFailed", ex.Message));
+        }
+    }
+
+    private void OnRemoveLogoClick(object? sender, RoutedEventArgs e)
+    {
+        _customLogoPath = null;
+        _logoStore.Delete();
+        ShowLogoCheckBox.IsChecked = false;
+        UpdateLogoPreview(L.T("Admin.LogoRemoved"));
     }
 
     #region On-Screen Keyboard Handling
@@ -447,7 +513,7 @@ public partial class AdminDashboardDialog : UserControl
         copy.ReviewSeconds = (int)(ReviewUpDown.Value ?? 12);
         copy.EnableSinglePhoto = ModeSingleCheckBox.IsChecked ?? true;
         copy.EnableDoubleStrip = ModeDoubleStripCheckBox.IsChecked ?? true;
-        copy.EnableQuad = ModeQuadCheckBox.IsChecked ?? false;
+        copy.EnableQuad = false;
         copy.EnableGif = ModeGifCheckBox.IsChecked ?? false;
         copy.EnableBoomerang = ModeBoomerangCheckBox.IsChecked ?? false;
         copy.EnableVideoMessages = ModeVideoCheckBox.IsChecked ?? false;
@@ -482,12 +548,11 @@ public partial class AdminDashboardDialog : UserControl
             copy.SelectedPrinter = selectedPrinter.Name;
         }
 
-        if (TemplateSelectionComboBox.SelectedItem is TemplateOptionItem selectedTemplate)
-        {
-            copy.SelectedTemplateId = selectedTemplate.Id;
-        }
+        copy.SelectedFrameId = _selectedFrameId;
+        copy.SelectedStripFrameId = _selectedStripFrameId;
 
-        copy.EmbedLogoOnPhotos = ShowLogoCheckBox.IsChecked ?? true;
+        copy.CustomLogoPath = _customLogoPath;
+        copy.EmbedLogoOnPhotos = _customLogoPath is not null && (ShowLogoCheckBox.IsChecked ?? false);
         if (LogoPositionComboBox.SelectedItem is LogoPositionOption selectedLogoPos)
         {
             copy.LogoPosition = selectedLogoPos.Id;
@@ -807,12 +872,30 @@ public partial class AdminDashboardDialog : UserControl
         _frameThumbnails.Clear();
 
         FramesListPanel.Children.Clear();
-        var frames = _frameStore.GetAllFrames();
+        var frames = _frameStore.GetAllFrames()
+            .OrderBy(frame => frame.Category)
+            .ThenBy(frame => frame.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
         FramesEmptyText.IsVisible = frames.Count == 0;
+        FrameCategory? lastCategory = null;
 
         foreach (var frame in frames)
         {
-            var isActive = string.Equals(frame.Id, _selectedFrameId, StringComparison.OrdinalIgnoreCase);
+            if (lastCategory != frame.Category)
+            {
+                lastCategory = frame.Category;
+                FramesListPanel.Children.Add(new TextBlock
+                {
+                    Text = L.T(frame.IsStrip ? "Admin.FrameCategoryStrip" : "Admin.FrameCategoryClassic").ToUpperInvariant(),
+                    FontSize = 12,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xD6, 0xCB, 0xB0)),
+                    Margin = new Thickness(0, 6, 0, 0),
+                });
+            }
+
+            var activeFrameId = frame.IsStrip ? _selectedStripFrameId : _selectedFrameId;
+            var isActive = string.Equals(frame.Id, activeFrameId, StringComparison.OrdinalIgnoreCase);
             var row = new Border
             {
                 Background = new SolidColorBrush(isActive ? Color.FromArgb(0x30, 0xC2, 0xA5, 0x66) : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)),
@@ -874,11 +957,12 @@ public partial class AdminDashboardDialog : UserControl
                 FontSize = 14,
                 TextWrapping = TextWrapping.Wrap,
             });
+            var categoryText = L.T(frame.IsStrip ? "Admin.FrameCategoryStrip" : "Admin.FrameCategoryClassic");
             info.Children.Add(new TextBlock
             {
                 Text = isActive
-                    ? "● " + L.T("Admin.FrameActive")
-                    : L.F("Admin.FrameZonesCount", frame.Slots.Count),
+                    ? $"● {L.T("Admin.FrameActive")} · {categoryText} · {L.F("Admin.FrameZonesCount", frame.Slots.Count)}"
+                    : $"{categoryText} · {L.F("Admin.FrameZonesCount", frame.Slots.Count)}",
                 Foreground = isActive
                     ? new SolidColorBrush(Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66))
                     : new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)),
@@ -899,10 +983,10 @@ public partial class AdminDashboardDialog : UserControl
                 var button = new Button
                 {
                     Content = content,
-                    CornerRadius = new CornerRadius(6),
+                    CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(14, 8),
-                    MinHeight = 44,
-                    FontSize = 14,
+                    MinHeight = 40,
+                    FontSize = 13,
                     Tag = frame.Id,
                 };
                 button.Click += (_, _) => handler();
@@ -918,10 +1002,20 @@ public partial class AdminDashboardDialog : UserControl
             buttons.Children.Add(MakeButton(L.T("Admin.FrameDelete"), () =>
             {
                 _frameStore.Delete(frame.Id);
+                var wasSelected = false;
                 if (string.Equals(frame.Id, _selectedFrameId, StringComparison.OrdinalIgnoreCase))
-                    SelectFrame(null);
-                else
-                    PopulateFramesList();
+                {
+                    _selectedFrameId = null;
+                    wasSelected = true;
+                }
+                if (string.Equals(frame.Id, _selectedStripFrameId, StringComparison.OrdinalIgnoreCase))
+                {
+                    _selectedStripFrameId = null;
+                    wasSelected = true;
+                }
+                if (wasSelected)
+                    PersistFrameSelection();
+                PopulateFramesList();
                 ShowPngStatus(L.T("Admin.FrameDeleted"));
             }));
 
@@ -933,20 +1027,42 @@ public partial class AdminDashboardDialog : UserControl
         }
     }
 
-    private void SelectFrame(string? frameId)
+    private void PersistFrameSelection()
     {
-        _selectedFrameId = frameId;
         var copy = _settingsService.Current.Clone();
-        copy.SelectedFrameId = frameId;
+        copy.SelectedFrameId = _selectedFrameId;
+        copy.SelectedStripFrameId = _selectedStripFrameId;
         // An explicit choice ("Use" or "Remove frame") must take effect immediately: random frame
         // selection would otherwise keep putting a frame on every photo after "Remove frame".
         copy.RandomFrameEnabled = false;
         _settingsService.Update(copy, notify: false);
         RandomFrameCheckBox.IsChecked = false;
+    }
+
+    private void SelectFrame(string? frameId)
+    {
+        if (frameId is null)
+        {
+            _selectedFrameId = null;
+            _selectedStripFrameId = null;
+        }
+        else if (_frameStore.GetById(frameId) is { } frame)
+        {
+            if (frame.IsStrip)
+                _selectedStripFrameId = frame.Id;
+            else
+                _selectedFrameId = frame.Id;
+        }
+
+        PersistFrameSelection();
         PopulateFramesList();
     }
 
-    private async void OnLoadOverlayPngClick(object? sender, RoutedEventArgs e)
+    private void OnLoadOverlayPngClick(object? sender, RoutedEventArgs e) => _ = ImportFrameAsync(FrameCategory.Classic);
+
+    private void OnLoadStripFramePngClick(object? sender, RoutedEventArgs e) => _ = ImportFrameAsync(FrameCategory.Strip);
+
+    private async Task ImportFrameAsync(FrameCategory category)
     {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null) return;
@@ -962,9 +1078,9 @@ public partial class AdminDashboardDialog : UserControl
                 return;
 
             await using var stream = await files[0].OpenReadAsync();
-            var frame = _frameStore.ImportPng(stream, files[0].Name);
+            var frame = _frameStore.ImportPng(stream, files[0].Name, category: category);
             SelectFrame(frame.Id);
-            ShowPngStatus(L.T("Admin.FrameLoaded"));
+            ShowPngStatus(L.T(frame.IsStrip ? "Admin.FrameStripLoaded" : "Admin.FrameLoaded"));
         }
         catch (Exception ex)
         {
@@ -1010,7 +1126,11 @@ public partial class AdminDashboardDialog : UserControl
             try { _framePreviewBitmap = new Bitmap(frame.ImagePath); } catch { }
         }
 
-        FrameEditorNameText.Text = frame.Name;
+        FrameEditorNameText.Text = frame.IsStrip
+            ? $"{frame.Name} · {L.T("Admin.FrameCategoryStrip")}"
+            : frame.Name;
+        FramePreviewHintText.Text = L.T(frame.IsStrip ? "Admin.FramePreviewHintStrip" : "Admin.FramePreviewHint");
+        FrameSlotSelectorPanel.IsVisible = !frame.IsStrip;
         FrameEditorStatusText.Text = string.Empty;
         RebuildFrameEditorPreview(0);
         FrameEditorOverlay.IsVisible = true;
@@ -1079,7 +1199,7 @@ public partial class AdminDashboardDialog : UserControl
 
     private void OnAddFrameSlotClick(object? sender, RoutedEventArgs e)
     {
-        if (_editingFrame is null)
+        if (_editingFrame is null || _editingFrame.IsStrip)
             return;
 
         var width = Math.Max(1f, _editingFrame.Width * 0.5f);
@@ -1100,7 +1220,7 @@ public partial class AdminDashboardDialog : UserControl
 
     private void OnDeleteFrameSlotClick(object? sender, RoutedEventArgs e)
     {
-        if (_editingFrame is null || _editingFrame.Slots.Count <= 1)
+        if (_editingFrame is null || _editingFrame.IsStrip || _editingFrame.Slots.Count <= 1)
             return;
 
         var index = Math.Clamp(_editingSlotIndex, 0, _editingFrame.Slots.Count - 1);
@@ -1119,7 +1239,16 @@ public partial class AdminDashboardDialog : UserControl
         {
             if (string.IsNullOrWhiteSpace(_editingFrame.ImagePath) || !File.Exists(_editingFrame.ImagePath))
                 return;
-            _editingFrame.Slots = FrameStore.DetectPhotoSlotsFromFile(_editingFrame.ImagePath);
+            var detected = FrameStore.DetectPhotoSlotsFromFile(_editingFrame.ImagePath);
+            if (_editingFrame.IsStrip)
+            {
+                _editingFrame.Slots = FrameStore.PrepareStripSlots(detected);
+                _editingFrame.CutLineX = _editingFrame.Width / 2f;
+            }
+            else
+            {
+                _editingFrame.Slots = detected;
+            }
             RebuildFrameEditorPreview(0);
             FrameEditorStatusText.Text = L.T("Admin.FrameAutoAdjusted");
         }
@@ -1138,6 +1267,7 @@ public partial class AdminDashboardDialog : UserControl
         if (saved is null)
             return;
 
+        _editingFrame.CutLineX = saved.CutLineX;
         _editingFrame.Slots = saved.Slots.Select(slot => new TemplateSlot
         {
             Index = slot.Index,
@@ -1156,19 +1286,31 @@ public partial class AdminDashboardDialog : UserControl
 
     private void LoadSlidersFromSelectedSlot()
     {
-        if (_editingFrame is null || _editingSlotIndex < 0 || _editingSlotIndex >= _editingFrame.Slots.Count)
+        if (_editingFrame is null || _editingFrame.Slots.Count == 0)
+            return;
+        if (!_editingFrame.IsStrip && (_editingSlotIndex < 0 || _editingSlotIndex >= _editingFrame.Slots.Count))
             return;
 
-        var slot = _editingFrame.Slots[_editingSlotIndex];
+        float x, y, width, height;
+        if (_editingFrame.IsStrip)
+        {
+            (x, y, width, height) = _editingFrame.GetSharedZone();
+        }
+        else
+        {
+            var slot = _editingFrame.Slots[_editingSlotIndex];
+            (x, y, width, height) = (slot.X, slot.Y, slot.Width, slot.Height);
+        }
+
         _updatingFrameEditor = true;
-        ConfigureSlider(FrameXSlider, 0, _editingFrame.Width, slot.X);
-        ConfigureSlider(FrameYSlider, 0, _editingFrame.Height, slot.Y);
-        ConfigureSlider(FrameWidthSlider, 1, _editingFrame.Width, slot.Width);
-        ConfigureSlider(FrameHeightSlider, 1, _editingFrame.Height, slot.Height);
-        FrameXValueText.Text = ((int)Math.Round(slot.X)).ToString();
-        FrameYValueText.Text = ((int)Math.Round(slot.Y)).ToString();
-        FrameWidthValueText.Text = ((int)Math.Round(slot.Width)).ToString();
-        FrameHeightValueText.Text = ((int)Math.Round(slot.Height)).ToString();
+        ConfigureSlider(FrameXSlider, 0, _editingFrame.Width, x);
+        ConfigureSlider(FrameYSlider, 0, _editingFrame.Height, y);
+        ConfigureSlider(FrameWidthSlider, 1, _editingFrame.Width, width);
+        ConfigureSlider(FrameHeightSlider, 1, _editingFrame.Height, height);
+        FrameXValueText.Text = ((int)Math.Round(x)).ToString();
+        FrameYValueText.Text = ((int)Math.Round(y)).ToString();
+        FrameWidthValueText.Text = ((int)Math.Round(width)).ToString();
+        FrameHeightValueText.Text = ((int)Math.Round(height)).ToString();
         _updatingFrameEditor = false;
     }
 
@@ -1188,7 +1330,7 @@ public partial class AdminDashboardDialog : UserControl
         {
             var slot = _editingFrame.Slots[i];
             var border = _frameSlotBorders[i];
-            var selected = i == _editingSlotIndex;
+            var selected = !_editingFrame.IsStrip && i == _editingSlotIndex;
             border.Background = new SolidColorBrush(selected
                 ? Color.FromArgb(0xFF, 0xFF, 0x2A, 0x2A)
                 : Color.FromArgb(0xCC, 0xD0, 0x20, 0x20));
@@ -1216,19 +1358,33 @@ public partial class AdminDashboardDialog : UserControl
 
     private void OnFrameSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
-        if (_updatingFrameEditor || _editingFrame is null || _editingSlotIndex < 0 || _editingSlotIndex >= _editingFrame.Slots.Count)
+        if (_updatingFrameEditor || _editingFrame is null || _editingFrame.Slots.Count == 0)
             return;
 
-        var slot = _editingFrame.Slots[_editingSlotIndex];
-        slot.X = Math.Clamp((float)Math.Round(FrameXSlider.Value), 0, _editingFrame.Width);
-        slot.Y = Math.Clamp((float)Math.Round(FrameYSlider.Value), 0, _editingFrame.Height);
-        slot.Width = Math.Clamp((float)Math.Round(FrameWidthSlider.Value), 1, _editingFrame.Width);
-        slot.Height = Math.Clamp((float)Math.Round(FrameHeightSlider.Value), 1, _editingFrame.Height);
+        var x = Math.Clamp((float)Math.Round(FrameXSlider.Value), 0, _editingFrame.Width);
+        var y = Math.Clamp((float)Math.Round(FrameYSlider.Value), 0, _editingFrame.Height);
+        var width = Math.Clamp((float)Math.Round(FrameWidthSlider.Value), 1, _editingFrame.Width);
+        var height = Math.Clamp((float)Math.Round(FrameHeightSlider.Value), 1, _editingFrame.Height);
 
-        FrameXValueText.Text = ((int)slot.X).ToString();
-        FrameYValueText.Text = ((int)slot.Y).ToString();
-        FrameWidthValueText.Text = ((int)slot.Width).ToString();
-        FrameHeightValueText.Text = ((int)slot.Height).ToString();
+        if (_editingFrame.IsStrip)
+        {
+            _editingFrame.ApplySharedZone(x, y, width, height);
+        }
+        else
+        {
+            if (_editingSlotIndex < 0 || _editingSlotIndex >= _editingFrame.Slots.Count)
+                return;
+            var slot = _editingFrame.Slots[_editingSlotIndex];
+            slot.X = x;
+            slot.Y = y;
+            slot.Width = width;
+            slot.Height = height;
+        }
+
+        FrameXValueText.Text = ((int)x).ToString();
+        FrameYValueText.Text = ((int)y).ToString();
+        FrameWidthValueText.Text = ((int)width).ToString();
+        FrameHeightValueText.Text = ((int)height).ToString();
         UpdateFramePreview();
     }
 
@@ -1239,9 +1395,10 @@ public partial class AdminDashboardDialog : UserControl
         var original = _frameStore.GetById(_editingFrame.Id);
         if (original is not null)
         {
-            original.Slots = _editingFrame.Slots.Select((slot, index) => new TemplateSlot
+            original.CutLineX = _editingFrame.CutLineX;
+            original.Slots = _editingFrame.Slots.Select(slot => new TemplateSlot
             {
-                Index = index,
+                Index = slot.Index,
                 X = slot.X,
                 Y = slot.Y,
                 Width = slot.Width,

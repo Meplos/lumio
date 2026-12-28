@@ -181,15 +181,6 @@
                             Padding="28,16"
                             Click="OnSelectModeSingleClick" />
 
-                    <Button x:Name="ModeQuadButton"
-                            Content="{l:Tr Mode.Quad}"
-                            Style="{StaticResource TouchGlassButton}"
-                            FontSize="22"
-                            FontWeight="SemiBold"
-                            Margin="0,0,10,0"
-                            Padding="28,16"
-                            Click="OnSelectModeQuadClick" />
-
                     <Button x:Name="ModeStripButton"
                             Content="{l:Tr Mode.Strip}"
                             Style="{StaticResource TouchGlassButton}"

@@ -278,15 +278,14 @@
  <ScrollViewer Margin="0,10,-6,0" Padding="0,0,6,0">
  <StackPanel Spacing="14">
 
- <!-- Template Selection & PNG upload -->
+ <!-- PNG frames (classic & strip) -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.Layout}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <ComboBox x:Name="TemplateSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
- <TextBlock Text="{l:Tr Admin.PngSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,8,0,0" />
+ <TextBlock Text="{l:Tr Admin.PngSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <TextBlock Text="{l:Tr Admin.PngHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <WrapPanel>
- <Button Content="{l:Tr Admin.LoadOverlayPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
+ <Button Content="{l:Tr Admin.LoadClassicFramePng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
+ <Button Content="{l:Tr Admin.LoadStripFramePng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadStripFramePngClick" />
  <Button Content="{l:Tr Admin.ClearOverlayPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
  </WrapPanel>
  <TextBlock x:Name="PngStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
@@ -307,7 +306,6 @@
  <TextBlock Text="{l:Tr Admin.ModesHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" />
  <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" />
- <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" />
  <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" />
  <CheckBox x:Name="ModeBoomerangCheckBox" Content="{l:Tr Admin.ModeBoomerang}" />
  <CheckBox x:Name="ModeVideoCheckBox" Content="{l:Tr Admin.ModeVideo}" />
@@ -328,6 +326,16 @@
  <StackPanel Spacing="10">
  <TextBlock Text="{l:Tr Admin.Branding}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
+ <StackPanel Spacing="6">
+ <Border Height="88" Background="#202020" CornerRadius="4" ClipToBounds="True" Padding="6">
+ <Image x:Name="LogoPreviewImage" Stretch="Uniform" />
+ </Border>
+ <TextBlock x:Name="LogoStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <WrapPanel>
+ <Button Content="{l:Tr Admin.LogoImport}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnImportLogoClick" />
+ <Button x:Name="RemoveLogoButton" Content="{l:Tr Admin.LogoRemove}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnRemoveLogoClick" />
+ </WrapPanel>
+ </StackPanel>
  <CheckBox x:Name="ShowLogoCheckBox" Content="{l:Tr Admin.ShowLogo}" />
  <StackPanel Spacing="4">
  <TextBlock Text="{l:Tr Admin.LogoPosition}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
@@ -572,7 +580,7 @@
  </StackPanel>
  <Button Grid.Column="1" Content="{l:Tr Common.Cancel}" CornerRadius="6" MinHeight="44" Padding="14,8" Click="OnCloseFrameEditorClick" />
  </Grid>
- <TextBlock Text="{l:Tr Admin.FramePreviewHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="FramePreviewHintText" Text="{l:Tr Admin.FramePreviewHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <Border HorizontalAlignment="Center" Background="#202020" CornerRadius="4">
  <Canvas x:Name="FramePreviewCanvas" ClipToBounds="True" />
  </Border>
@@ -582,10 +590,12 @@
  <WrapPanel Margin="0,4,0,0">
  <Button Content="{l:Tr Admin.FrameAddZone}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
  <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
+ </WrapPanel>
+ </StackPanel>
+ <WrapPanel Margin="0,0,0,6">
  <Button Content="{l:Tr Admin.FrameAutoAdjust}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnRedetectFrameSlotsClick" />
  <Button Content="{l:Tr Admin.FrameReset}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnResetFrameEditorClick" />
  </WrapPanel>
- </StackPanel>
  <Grid ColumnDefinitions="140,*,72" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
  <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr Admin.FramePosX}" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
  <Slider Grid.Row="0" Grid.Column="1" x:Name="FrameXSlider" Classes="frame-slider" ValueChanged="OnFrameSliderChanged" />

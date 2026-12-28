@@ -268,6 +268,97 @@ public sealed class FrameStoreTests : IDisposable
         Assert.Equal(200, Assert.Single(reloadedB.Slots).Width, 1);
     }
 
+    private static string CreateStripFramePng(string folder, int width, int height)
+    {
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, $"strip-{Guid.NewGuid():N}.png");
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var bitmap = new SKBitmap(info);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.DodgerBlue);
+        using var clearPaint = new SKPaint
+        {
+            Color = SKColors.Transparent,
+            BlendMode = SKBlendMode.Src,
+        };
+        // Four identical, vertically aligned openings (a classic "bandelette" layout).
+        for (var i = 0; i < 4; i++)
+            canvas.DrawRect(new SKRect(50, 40 + i * 180, 350, 180 + i * 180), clearPaint);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(path, data.ToArray());
+        return path;
+    }
+
+    [Fact]
+    public void ImportPng_Strip_DetectsFourOpenings_AndPersistsSharedSettings()
+    {
+        var source = CreateStripFramePng(_tempDir, 400, 800);
+        var store = new FrameStore(Path.Combine(_tempDir, "strip-frames"));
+
+        var frame = store.ImportPng(source, category: FrameCategory.Strip);
+
+        Assert.Equal(FrameCategory.Strip, frame.Category);
+        Assert.True(frame.IsStrip);
+        Assert.Equal(4, frame.Slots.Count);
+        Assert.Equal([0, 1, 2, 3], frame.Slots.OrderBy(slot => slot.Y).Select(slot => slot.Index).ToArray());
+        Assert.Equal(200, frame.CutLineX);
+        Assert.Equal(4, frame.RequiredPhotosCount);
+
+        frame.ApplySharedZone(70, 50, 280, 120);
+        store.Save(frame);
+        var reloaded = store.GetById(frame.Id);
+        Assert.NotNull(reloaded);
+        Assert.True(reloaded.IsStrip);
+        Assert.Equal(200, reloaded.CutLineX);
+        var shared = reloaded.GetSharedZone();
+        Assert.Equal(70, shared.X, 1);
+        Assert.Equal(50, shared.Y, 1);
+        Assert.Equal(280, shared.Width, 1);
+        Assert.Equal(120, shared.Height, 1);
+        Assert.Equal([50, 230, 410, 590], reloaded.Slots.OrderBy(slot => slot.Y).Select(slot => (int)Math.Round(slot.Y)).ToArray());
+    }
+
+    [Fact]
+    public void ImportPng_AutoDetectsStripCategory_WhenFourOpeningsAreAlignedInColumn()
+    {
+        var source = CreateStripFramePng(_tempDir, 400, 800);
+        var store = new FrameStore(Path.Combine(_tempDir, "strip-auto"));
+
+        var frame = store.ImportPng(source);
+
+        Assert.True(frame.IsStrip);
+        Assert.Equal(4, frame.Slots.Count);
+    }
+
+    [Fact]
+    public void SharedStripAdjustment_MovesAllFourOpeningsTogether()
+    {
+        var frame = new BoothFrame
+        {
+            Category = FrameCategory.Strip,
+            Width = 400,
+            Height = 800,
+            Slots =
+            [
+                new TemplateSlot { Index = 0, X = 50, Y = 40, Width = 300, Height = 140 },
+                new TemplateSlot { Index = 1, X = 50, Y = 220, Width = 300, Height = 140 },
+                new TemplateSlot { Index = 2, X = 50, Y = 400, Width = 300, Height = 140 },
+                new TemplateSlot { Index = 3, X = 50, Y = 580, Width = 300, Height = 140 },
+            ],
+        };
+
+        frame.ApplySharedZone(70, 60, 280, 120);
+
+        Assert.All(frame.Slots, slot =>
+        {
+            Assert.Equal(70, slot.X, 1);
+            Assert.Equal(280, slot.Width, 1);
+            Assert.Equal(120, slot.Height, 1);
+        });
+        Assert.Equal([60, 240, 420, 600], frame.Slots.Select(slot => (int)Math.Round(slot.Y)).ToArray());
+    }
+
     [Fact]
     public void Delete_RemovesFrameJsonAndImportedPng()
     {
@@ -316,6 +407,21 @@ public sealed class FrameStoreTests : IDisposable
 
         Assert.NotNull(picked);
         Assert.Equal("only", picked.Id);
+    }
+
+    [Fact]
+    public void GetRandomFrame_WithCategory_OnlyReturnsFramesOfThatCategory()
+    {
+        var store = new FrameStore(Path.Combine(_tempDir, "categorized"));
+        store.Save(new BoothFrame { Id = "classic", Name = "Classic", Category = FrameCategory.Classic });
+        store.Save(new BoothFrame { Id = "strip", Name = "Strip", Category = FrameCategory.Strip });
+
+        var picked = store.GetRandomFrame(category: FrameCategory.Strip);
+
+        Assert.NotNull(picked);
+        Assert.Equal("strip", picked.Id);
+        Assert.Equal("classic", store.GetById("classic", FrameCategory.Classic)?.Id);
+        Assert.Null(store.GetById("classic", FrameCategory.Strip));
     }
 }
 

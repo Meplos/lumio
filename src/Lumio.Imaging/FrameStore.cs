@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SkiaSharp;
 
 namespace Lumio.Imaging;
@@ -12,6 +13,7 @@ public sealed class FrameStore
     {
         WriteIndented = true,
         PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() },
     };
 
     private readonly string _framesDirectory;
@@ -33,7 +35,7 @@ public sealed class FrameStore
     /// Copies a PNG chosen by the admin into the frames folder, detects the transparent photo windows and
     /// saves the new frame model including its initial photo zones.
     /// </summary>
-    public BoothFrame ImportPng(string sourcePath, string? name = null)
+    public BoothFrame ImportPng(string sourcePath, string? name = null, FrameCategory? category = null)
     {
         if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
             throw new FileNotFoundException("PNG file not found.", sourcePath);
@@ -41,14 +43,14 @@ public sealed class FrameStore
             throw new InvalidDataException("Only PNG files are supported.");
 
         using var stream = File.OpenRead(sourcePath);
-        return ImportPng(stream, Path.GetFileName(sourcePath), name ?? Path.GetFileNameWithoutExtension(sourcePath));
+        return ImportPng(stream, Path.GetFileName(sourcePath), name ?? Path.GetFileNameWithoutExtension(sourcePath), category);
     }
 
     /// <summary>
     /// Imports a PNG frame from any stream (needed on Android/iOS where the file picker returns a
     /// content stream rather than a filesystem path).
     /// </summary>
-    public BoothFrame ImportPng(Stream pngStream, string sourceFileName, string? name = null)
+    public BoothFrame ImportPng(Stream pngStream, string sourceFileName, string? name = null, FrameCategory? category = null)
     {
         ArgumentNullException.ThrowIfNull(pngStream);
 
@@ -78,17 +80,99 @@ public sealed class FrameStore
             output.Write(pngBytes);
         }
 
+        var slots = DetectPhotoSlots(bitmap);
+        var resolvedCategory = category ?? DetectFrameCategory(slots);
+        if (resolvedCategory == FrameCategory.Strip)
+            slots = PrepareStripSlots(slots);
+
         var frame = new BoothFrame
         {
             Name = string.IsNullOrWhiteSpace(name) ? baseName : name.Trim(),
+            Category = resolvedCategory,
             ImagePath = target,
             Width = bitmap.Width,
             Height = bitmap.Height,
-            Slots = DetectPhotoSlots(bitmap),
+            CutLineX = resolvedCategory == FrameCategory.Strip ? bitmap.Width / 2f : null,
+            Slots = slots,
         };
 
         Save(frame);
         return frame;
+    }
+
+    /// <summary>
+    /// Detects whether four (or two identical sets of four) openings form a strip layout:
+    /// identical openings aligned in a single column or row.
+    /// </summary>
+    public static FrameCategory DetectFrameCategory(IReadOnlyList<TemplateSlot> slots)
+    {
+        if (slots.Count == 4)
+        {
+            var first = slots[0];
+            var sameSize = slots.All(slot => Math.Abs(slot.Width - first.Width) <= 4
+                                             && Math.Abs(slot.Height - first.Height) <= 4);
+            static int CountGroups(IEnumerable<float> values)
+            {
+                var sorted = values.OrderBy(value => value).ToList();
+                var groups = 0;
+                float? last = null;
+                foreach (var value in sorted)
+                {
+                    if (last is null || value - last.Value > 4f)
+                    {
+                        groups++;
+                        last = value;
+                    }
+                }
+                return groups;
+            }
+
+            var columns = CountGroups(slots.Select(slot => slot.X));
+            var rows = CountGroups(slots.Select(slot => slot.Y));
+            // Vertical strip (4 rows x 1 column), horizontal strip (1 row x 4 columns) or a 2x2 double strip.
+            if (sameSize && ((columns == 1 && rows == 4) || (rows == 1 && columns == 4) || (columns == 2 && rows == 2)))
+                return FrameCategory.Strip;
+        }
+        else if (slots.Count == 8)
+        {
+            // Double strip: two columns of four identical openings.
+            var ordered = slots.OrderBy(slot => slot.X).ThenBy(slot => slot.Y).ToList();
+            var left = ordered.Take(4).ToList();
+            var right = ordered.Skip(4).Take(4).ToList();
+            static bool IsAlignedColumn(List<TemplateSlot> column)
+            {
+                if (column.Count != 4)
+                    return false;
+                var first = column[0];
+                return column.All(slot => Math.Abs(slot.X - first.X) <= 2
+                                          && Math.Abs(slot.Width - first.Width) <= 2
+                                          && Math.Abs(slot.Height - first.Height) <= 2)
+                       && column.Select(slot => Math.Round(slot.Y / 2f)).Distinct().Count() == 4;
+            }
+
+            if (IsAlignedColumn(left) && IsAlignedColumn(right)
+                && left.Zip(right).All(pair => Math.Abs(pair.First.Y - pair.Second.Y) <= 2
+                                               && Math.Abs(pair.First.Width - pair.Second.Width) <= 2
+                                               && Math.Abs(pair.First.Height - pair.Second.Height) <= 2))
+                return FrameCategory.Strip;
+        }
+
+        return FrameCategory.Classic;
+    }
+
+    /// <summary>
+    /// Orders strip openings (top to bottom per strip) and assigns the four photo indices to every strip,
+    /// so the second identical strip reuses the same four photos.
+    /// </summary>
+    public static List<TemplateSlot> PrepareStripSlots(IReadOnlyList<TemplateSlot> slots)
+    {
+        var ordered = slots
+            .OrderBy(slot => slot.X)
+            .ThenBy(slot => slot.Y)
+            .ToList();
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].Index = i % 4;
+        return ordered;
     }
 
     private static List<TemplateSlot> DetectPhotoSlots(SKBitmap bitmap, int alphaThreshold, bool relaxedPass)
@@ -357,20 +441,24 @@ public sealed class FrameStore
         return list.OrderBy(frame => frame.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    public BoothFrame? GetById(string? id)
+    public BoothFrame? GetById(string? id, FrameCategory? category = null)
     {
         if (string.IsNullOrWhiteSpace(id))
             return null;
-        return GetAllFrames().FirstOrDefault(frame => string.Equals(frame.Id, id, StringComparison.OrdinalIgnoreCase));
+        return GetAllFrames().FirstOrDefault(frame =>
+            string.Equals(frame.Id, id, StringComparison.OrdinalIgnoreCase)
+            && (category is null || frame.Category == category.Value));
     }
 
     /// <summary>
     /// Picks a random saved frame. When possible the frame in <paramref name="avoidId"/> is skipped
     /// so two consecutive photos don't get the same frame.
     /// </summary>
-    public BoothFrame? GetRandomFrame(string? avoidId = null, Random? random = null)
+    public BoothFrame? GetRandomFrame(string? avoidId = null, Random? random = null, FrameCategory? category = null)
     {
-        var frames = GetAllFrames();
+        var frames = GetAllFrames()
+            .Where(frame => category is null || frame.Category == category.Value)
+            .ToList();
         if (frames.Count == 0)
             return null;
         if (frames.Count == 1)

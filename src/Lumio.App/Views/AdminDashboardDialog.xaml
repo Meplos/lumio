@@ -355,25 +355,14 @@
  <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-6,0" Padding="0,0,6,0">
  <StackPanel>
 
- <!-- Templates & PNG upload -->
+ <!-- PNG frames (classic & strip) -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="18" Margin="0,0,0,14">
  <StackPanel>
- <TextBlock Text="{l:Tr Admin.Templates}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
-
- <TextBlock Text="{l:Tr Admin.DefaultTemplate}" Style="{StaticResource FieldLabel}" />
- <ComboBox x:Name="TemplateSelectionComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" />
-
- <Button Style="{StaticResource TouchGlassButton}" HorizontalAlignment="Left" Margin="0,0,0,12" Click="OnOpenTemplatesFolderClick">
- <StackPanel Orientation="Horizontal">
- <TextBlock Text=" " FontSize="18" />
- <TextBlock Text="{l:Tr Admin.OpenTemplates}" FontSize="16" FontWeight="SemiBold" />
- </StackPanel>
- </Button>
-
  <TextBlock Text="{l:Tr Admin.PngSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,6" />
  <TextBlock Text="{l:Tr Admin.PngHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
  <WrapPanel Margin="0,0,0,4">
- <Button Content="{l:Tr Admin.LoadOverlayPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
+ <Button Content="{l:Tr Admin.LoadClassicFramePng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
+ <Button Content="{l:Tr Admin.LoadStripFramePng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadStripFramePngClick" />
  <Button Content="{l:Tr Admin.ClearOverlayPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
  </WrapPanel>
  <TextBlock x:Name="PngStatusText" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
@@ -392,7 +381,6 @@
  <TextBlock Text="{l:Tr Admin.ModesHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
  <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
  <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
- <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
  <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
  <CheckBox x:Name="ModeBoomerangCheckBox" Content="{l:Tr Admin.ModeBoomerang}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
  <CheckBox x:Name="ModeVideoCheckBox" Content="{l:Tr Admin.ModeVideo}" FontSize="18" Foreground="White" />
@@ -413,6 +401,16 @@
  <StackPanel>
  <TextBlock Text="{l:Tr Admin.Branding}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
 
+ <StackPanel Margin="0,0,0,10">
+ <Border Height="88" Background="#202020" CornerRadius="4" ClipToBounds="True" Padding="6">
+ <Image x:Name="LogoPreviewImage" Stretch="Uniform" />
+ </Border>
+ <TextBlock x:Name="LogoStatusText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,8" />
+ <WrapPanel>
+ <Button Content="{l:Tr Admin.LogoImport}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnImportLogoClick" />
+ <Button x:Name="RemoveLogoButton" Content="{l:Tr Admin.LogoRemove}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnRemoveLogoClick" />
+ </WrapPanel>
+ </StackPanel>
  <CheckBox x:Name="ShowLogoCheckBox" Content="{l:Tr Admin.ShowLogo}" FontSize="18" Foreground="White" Margin="0,0,0,8" />
  <TextBlock Text="{l:Tr Admin.LogoPosition}" Style="{StaticResource FieldLabel}" />
  <ComboBox x:Name="LogoPositionComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,12" />
@@ -656,15 +654,19 @@
  </StackPanel>
  <Button HorizontalAlignment="Right" VerticalAlignment="Top" Content="{l:Tr Common.Cancel}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" Click="OnCloseFrameEditorClick" />
  </Grid>
- <TextBlock Text="{l:Tr Admin.FramePreviewHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+ <TextBlock x:Name="FramePreviewHintText" Text="{l:Tr Admin.FramePreviewHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
  <Border HorizontalAlignment="Center" Background="#202020" CornerRadius="4" Margin="0,0,0,10">
  <Canvas x:Name="FramePreviewCanvas" ClipToBounds="True" />
  </Border>
+ <StackPanel x:Name="FrameSlotSelectorPanel">
  <TextBlock Text="{l:Tr Admin.FrameSlotLabel}" Style="{StaticResource Caption}" Margin="0,0,0,4" />
  <ComboBox x:Name="FrameSlotComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" SelectionChanged="OnFrameSlotSelectionChanged" />
  <WrapPanel Margin="0,0,0,6">
  <Button Content="{l:Tr Admin.FrameAddZone}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
  <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
+ </WrapPanel>
+ </StackPanel>
+ <WrapPanel Margin="0,0,0,6">
  <Button Content="{l:Tr Admin.FrameAutoAdjust}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnRedetectFrameSlotsClick" />
  <Button Content="{l:Tr Admin.FrameReset}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnResetFrameEditorClick" />
  </WrapPanel>
