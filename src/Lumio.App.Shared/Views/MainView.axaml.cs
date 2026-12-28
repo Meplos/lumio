@@ -185,7 +185,6 @@ public partial class MainView : UserControl
     private void ApplySafeArea(Thickness safe)
     {
         _safeArea = safe;
-        TopBarGrid.Margin = new Thickness(24 + safe.Left, 20 + safe.Top, 24 + safe.Right, 0);
         UpdateBanner.Margin = new Thickness(16 + safe.Left, 84 + safe.Top, 16 + safe.Right, 0);
         UpdateIdleLayout();
         CornerGalleryBorder.Margin = new Thickness(24 + safe.Left, 0, 0, 20 + safe.Bottom);
@@ -244,7 +243,6 @@ public partial class MainView : UserControl
         EventTitleText.MaxWidth = Math.Max(120, width - 180);
         EventTitleText.FontSize = portrait ? 34 : 48;
         ScreensaverPromptText.FontSize = portrait ? 44 : 72;
-        CameraStatusText.MaxWidth = Math.Max(100, width - 230);
         var previewWidth = Math.Min(480, width - 48);
         SeriesPreviewBorder.Width = previewWidth;
         SeriesPreviewBorder.Height = previewWidth * 2 / 3;
@@ -508,8 +506,6 @@ public partial class MainView : UserControl
         ShowUpdateBanner(UpdateChecker.AvailableUpdate);
         if (Bounds.Size is { Width: > 0, Height: > 0 } size)
             ApplyOrientationLayout(size);
-        if (_activeCamera is { Status: CameraStatus.Connected } camera)
-            CameraStatusText.Text = L.F("Status.CameraReady", camera.DisplayName);
     });
 
     private void OnUpdateAvailable(ReleaseInfo release) => Dispatcher.UIThread.Post(() => ShowUpdateBanner(release));
@@ -549,7 +545,7 @@ public partial class MainView : UserControl
         });
     }
 
-    private async Task<bool> StartCameraAsync(bool isReconnect = false)
+    private async Task<bool> StartCameraAsync()
     {
         try
         {
@@ -563,11 +559,6 @@ public partial class MainView : UserControl
                 }
                 catch { }
             }
-
-            Dispatcher.UIThread.Post(() =>
-            {
-                CameraStatusText.Text = isReconnect ? L.T("Status.Connecting") : L.T("Status.Initializing");
-            });
 
             // Perform camera discovery and connection in background thread so UI stays 100% fluid
             var camera = await Task.Run(() => _cameraManager.GetCameraAsync(_settingsService.Current));
@@ -587,19 +578,10 @@ public partial class MainView : UserControl
             }
             _lastFrameTime = DateTime.UtcNow;
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                CameraStatusText.Text = L.F("Status.CameraReady", _activeCamera.DisplayName);
-            });
-
             return _activeCamera.Status == CameraStatus.Connected && _cameraManager.FallbackReason is null;
         }
-        catch (Exception ex)
+        catch
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                CameraStatusText.Text = isReconnect ? L.T("Status.Disconnected") : L.F("Status.CameraError", ex.Message);
-            });
             return false;
         }
     }
@@ -624,8 +606,6 @@ public partial class MainView : UserControl
                         // A camera that is connected but never delivers a picture is not reconnected forever
                         if (++_noFrameReconnects <= MaxNoFrameReconnects)
                             TriggerAutoReconnect(L.T("Reconnect.NoFrames"));
-                        else
-                            CameraStatusText.Text = L.F("Status.NoFrames", _activeCamera.DisplayName);
                     }
                 }
             }
@@ -655,10 +635,6 @@ public partial class MainView : UserControl
         }
 
         var token = _reconnectCts.Token;
-        Dispatcher.UIThread.Post(() =>
-        {
-            CameraStatusText.Text = L.T("Status.Connecting");
-        });
 
         _ = Task.Run(async () =>
         {
@@ -668,7 +644,7 @@ public partial class MainView : UserControl
                 int attempts = 0;
                 while (!token.IsCancellationRequested && attempts++ < 2)
                 {
-                    bool reconnected = await StartCameraAsync(isReconnect: true);
+                    bool reconnected = await StartCameraAsync();
                     if (reconnected) break;
                     if (attempts < 2) await Task.Delay(2000, token);
                 }
@@ -697,15 +673,8 @@ public partial class MainView : UserControl
     {
         Dispatcher.UIThread.Post(() =>
         {
-            if (status == CameraStatus.Error || status == CameraStatus.Disconnected)
-            {
-                CameraStatusText.Text = L.T("Status.Reconnecting");
+            if (status is CameraStatus.Error or CameraStatus.Disconnected)
                 TriggerAutoReconnect(L.F("Reconnect.Status", status));
-            }
-            else if (status == CameraStatus.Connected)
-            {
-                CameraStatusText.Text = L.F("Status.CameraReady", _activeCamera?.DisplayName ?? L.T("Status.CameraFallbackName"));
-            }
         });
     }
 
@@ -799,13 +768,9 @@ public partial class MainView : UserControl
     {
         if (_activeCamera is null)
         {
-            CameraStatusText.Text = L.T("Status.Initializing");
             await StartCameraAsync();
             if (_activeCamera is null)
-            {
-                CameraStatusText.Text = L.T("Status.NoCamera");
                 return;
-            }
         }
 
         if (_captureSessionActive)
@@ -848,7 +813,6 @@ public partial class MainView : UserControl
             IdleOverlayGrid.IsVisible = true;
             CornerGalleryBorder.IsVisible = true;
             Console.Error.WriteLine($"Capture workflow failed: {ex}");
-            CameraStatusText.Text = L.F("Status.Error", ex.Message);
             RefreshGalleryCorner();
             EndCaptureSession();
             ResetIdleTimer();
@@ -1906,14 +1870,7 @@ public partial class MainView : UserControl
         GalleryOverlayGrid.IsVisible = false;
     }
 
-    // ==================== ADMIN & ABOUT ====================
-    private void OnAboutClick(object? sender, RoutedEventArgs e)
-    {
-        var about = new AboutDialog();
-        about.Closed += CloseModal;
-        ShowModal(about);
-    }
-
+    // ==================== ADMIN ====================
     private void OnAdminTapZonePointerPressed(object? sender, PointerPressedEventArgs e)
     {
         ResetIdleTimer();

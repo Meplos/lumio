@@ -155,9 +155,6 @@ public partial class MainWindow : Window
                 catch { }
             }
 
-            CameraStatusIndicator.Fill = (Brush)FindResource("WarningBrush");
-            CameraStatusText.Text = isReconnect ? L.T("Status.Reconnect") : L.T("Status.ConnectingShort");
-
             _activeCamera = await _cameraManager.GetCameraAsync(_settingsService.Current);
             _activeCamera.FrameReady += OnCameraFrameReady;
             _activeCamera.StatusChanged += OnCameraStatusChanged;
@@ -174,25 +171,9 @@ public partial class MainWindow : Window
             }
 
             _lastFrameReceivedTime = DateTime.UtcNow;
-
-            if (_cameraManager.FallbackReason is not null)
-            {
-                CameraStatusIndicator.Fill = (Brush)FindResource("AccentOrangeBrush");
-                CameraStatusText.Text = L.T("Status.CameraNotice");
-                CameraStatusText.ToolTip = _cameraManager.FallbackReason;
-            }
-            else
-            {
-                CameraStatusIndicator.Fill = (Brush)FindResource("SuccessBrush");
-                CameraStatusText.Text = _activeCamera.DisplayName;
-                CameraStatusText.ToolTip = _activeCamera.DisplayName;
-            }
         }
         catch (Exception ex)
         {
-            CameraStatusIndicator.Fill = (Brush)FindResource("DangerBrush");
-            CameraStatusText.Text = L.T("Status.DisconnectedShort");
-
             if (!isReconnect)
             {
                 MessageBox.Show(this, L.F("Error.CameraInitFailed", ex.Message), L.T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -233,13 +214,6 @@ public partial class MainWindow : Window
         }
 
         var token = _reconnectCts.Token;
-
-        Dispatcher.InvokeAsync(() =>
-        {
-            CameraStatusIndicator.Fill = (Brush)FindResource("AccentOrangeBrush");
-            CameraStatusText.Text = L.T("Status.Reconnect");
-            CameraStatusText.ToolTip = L.F("Status.ReconnectReason", reason);
-        });
 
         _ = Task.Run(async () =>
         {
@@ -347,24 +321,8 @@ public partial class MainWindow : Window
     {
         Dispatcher.InvokeAsync(() =>
         {
-            switch (status)
-            {
-                case CameraStatus.Connected:
-                    CameraStatusIndicator.Fill = (Brush)FindResource("SuccessBrush");
-                    CameraStatusText.Text = _activeCamera?.DisplayName ?? L.T("Status.Connected");
-                    break;
-                case CameraStatus.Connecting:
-                    CameraStatusIndicator.Fill = (Brush)FindResource("WarningBrush");
-                    CameraStatusText.Text = L.T("Status.ConnectingDots");
-                    break;
-                case CameraStatus.Error:
-                case CameraStatus.Disconnected:
-                default:
-                    CameraStatusIndicator.Fill = (Brush)FindResource("AccentOrangeBrush");
-                    CameraStatusText.Text = L.T("Status.Reconnecting");
-                    TriggerAutoReconnect(L.F("Reconnect.Status", status));
-                    break;
-            }
+            if (status is CameraStatus.Error or CameraStatus.Disconnected)
+                TriggerAutoReconnect(L.F("Reconnect.Status", status));
         });
     }
 
@@ -1410,8 +1368,6 @@ public partial class MainWindow : Window
         UpdateModeSelectorButtons();
         UpdateCornerGalleryThumbnail();
         ShowUpdateBanner(UpdateChecker.AvailableUpdate);
-        if (_activeCamera is { Status: CameraStatus.Connected } camera)
-            CameraStatusText.Text = camera.DisplayName;
     }
 
     private void ShowUpdateBanner(ReleaseInfo? release)
@@ -1791,27 +1747,6 @@ public partial class MainWindow : Window
             if (!IsPrinterAvailableNow())
                 _ = RefreshPrinterStatusAsync(force: true);
         }
-    }
-
-    private void OnCameraStatusClick(object sender, MouseButtonEventArgs e)
-    {
-        if (_cameraManager.FallbackReason is not null)
-        {
-            MessageBox.Show(this, _cameraManager.FallbackReason, L.T("Camera.InfoTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-        else if (_activeCamera is not null)
-        {
-            MessageBox.Show(this, L.F("Camera.InfoText", _activeCamera.DisplayName, _activeCamera.Status), L.T("Camera.InfoTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-    }
-
-    private void OnAboutClick(object sender, RoutedEventArgs e)
-    {
-        var aboutDialog = new AboutDialog
-        {
-            Owner = this
-        };
-        aboutDialog.ShowDialog();
     }
 
     private void OnAdminTapZoneClick(object sender, MouseButtonEventArgs e)

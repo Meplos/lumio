@@ -152,28 +152,20 @@
 
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
 
-                <!-- Glowing Event Title & Lumio Badge -->
+                <!-- Glowing Event Title -->
                 <Border Background="{StaticResource GlassBrush}"
                         BorderBrush="{StaticResource GlassBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="40"
-                        Padding="16,10,28,10"
+                        Padding="28,10"
                         HorizontalAlignment="Center"
                         Margin="0,0,0,24">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="44" Height="44" CornerRadius="22" ClipToBounds="True" Margin="0,0,14,0">
-                            <Border.Effect>
-                                <DropShadowEffect Color="#C9A75A" BlurRadius="18" ShadowDepth="0" Opacity="0.7" />
-                            </Border.Effect>
-                            <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
-                        </Border>
-                        <TextBlock x:Name="EventTitleText"
-                                   Text="LUMIO"
-                                   Style="{StaticResource Eyebrow}"
-                                   FontSize="22"
-                                   VerticalAlignment="Center"
-                                   Foreground="{StaticResource AccentOrangeBrush}" />
-                    </StackPanel>
+                    <TextBlock x:Name="EventTitleText"
+                               Text="LUMIO"
+                               Style="{StaticResource Eyebrow}"
+                               FontSize="22"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource AccentOrangeBrush}" />
                 </Border>
 
                 <!-- Template / Mode Selector Pills -->
@@ -370,39 +362,8 @@
         <!-- ==================== 5. FLASH EFFECT ==================== -->
         <Border x:Name="FlashBorder" Background="White" Opacity="0" IsHitTestVisible="False" />
 
-        <!-- ==================== 6. TOP BAR (CAMERA STATUS & ADMIN LOCK) ==================== -->
+        <!-- ==================== 6. ADMIN LOCK ==================== -->
         <Grid VerticalAlignment="Top" Margin="28,24" Height="60">
-            <!-- Camera & Mode Info (Left) with Brand Logo -->
-            <Border HorizontalAlignment="Left"
-                    Background="{StaticResource GlassBrush}"
-                    BorderBrush="{StaticResource GlassBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="20"
-                    Padding="12,6,18,6"
-                    Cursor="Hand"
-                    MouseLeftButtonUp="OnCameraStatusClick">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="26" Height="26" CornerRadius="13" ClipToBounds="True" Margin="0,0,10,0">
-                        <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
-                    </Border>
-                    <Ellipse x:Name="CameraStatusIndicator" Width="10" Height="10" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock x:Name="CameraStatusText" Text="{l:Tr Status.CameraReadyPlain}" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                </StackPanel>
-            </Border>
-
-            <!-- Top Right Action Buttons: Info & Admin Lock -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <!-- Info & License Button -->
-                <Button x:Name="AboutButton"
-                        Style="{StaticResource CircularIconButton}"
-                        ToolTip="{l:Tr Main.AboutTip}"
-                        Margin="0,0,12,0"
-                        Click="OnAboutClick">
-                    <TextBlock Text="ℹ️" FontFamily="{StaticResource SymbolFont}" FontSize="18" />
-                </Button>
-
-            </StackPanel>
-
             <!-- Secret admin access: four taps in the invisible top-right corner -->
             <Border x:Name="AdminTapZone"
                     Width="150" Height="130"
