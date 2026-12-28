@@ -38,7 +38,7 @@
  Style="{StaticResource CircularIconButton}"
  Width="44" Height="44"
  Click="OnCloseClick">
- <TextBlock Text="" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="" FontSize="20" Foreground="{StaticResource TextSecondaryBrush}" />
  </Button>
  </Grid>
 
@@ -61,9 +61,9 @@
  <ColumnDefinition Width="*" />
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
- <TextBlock x:Name="UpdateAvailableText" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+ <TextBlock x:Name="UpdateAvailableText" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
  <Button Grid.Column="1" Style="{StaticResource TouchGlassButton}" Margin="12,0,0,0" Click="OnOpenReleaseClick">
- <TextBlock Text="{l:Tr Admin.DownloadIcon}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text="{l:Tr Admin.DownloadIcon}" FontSize="16" FontWeight="SemiBold" />
  </Button>
  </Grid>
  </Border>
@@ -83,15 +83,15 @@
 
  <Button Grid.Column="0" Style="{StaticResource TouchGlassButton}" Click="OnOpenFolderClick">
  <StackPanel Orientation="Horizontal">
- <TextBlock Text=" " FontSize="16" />
- <TextBlock Text="{l:Tr Admin.PhotosFolder}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text=" " FontSize="18" />
+ <TextBlock Text="{l:Tr Admin.PhotosFolder}" FontSize="16" FontWeight="SemiBold" />
  </StackPanel>
  </Button>
 
  <Button Grid.Column="2" Style="{StaticResource TouchGlassButton}" BorderBrush="{StaticResource DangerBrush}" Click="OnExitAppClick">
  <StackPanel Orientation="Horizontal">
- <TextBlock Text=" " FontSize="16" />
- <TextBlock Text="{l:Tr Admin.ToDesktop}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" />
+ <TextBlock Text=" " FontSize="18" />
+ <TextBlock Text="{l:Tr Admin.ToDesktop}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" />
  </StackPanel>
  </Button>
  </Grid>
@@ -112,7 +112,7 @@
  </Grid.ColumnDefinitions>
  <TextBlock x:Name="EventFolderInfoText" TextWrapping="Wrap" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
  <Button Grid.Column="1" Style="{StaticResource TouchGlassButton}" Margin="12,0,0,0" Click="OnStartNewEventClick">
- <TextBlock Text="{l:Tr Admin.NewEventIcon}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text="{l:Tr Admin.NewEventIcon}" FontSize="16" FontWeight="SemiBold" />
  </Button>
  </Grid>
 
@@ -170,7 +170,7 @@
 
  <CheckBox x:Name="OnScreenKeyboardCheckBox"
  Content="{l:Tr Admin.EnableOsk}"
- FontSize="16"
+ FontSize="18"
  Foreground="White"
  Margin="0,0,0,12"
  Click="OnKeyboardToggleClick" />
@@ -218,13 +218,13 @@
 
  <CheckBox x:Name="MirrorLiveViewCheckBox"
  Content="{l:Tr Admin.MirrorLiveViewLong}"
- FontSize="16"
+ FontSize="18"
  Foreground="White"
  Margin="0,0,0,10" />
 
  <CheckBox x:Name="LiveViewPowerSavingCheckBox"
  Content="{l:Tr Admin.BatterySaver}"
- FontSize="16"
+ FontSize="18"
  Foreground="White" />
  <TextBlock Text="{l:Tr Admin.BatterySaverHint}"
  TextWrapping="Wrap"
@@ -234,7 +234,7 @@
 
  <CheckBox x:Name="GuestLooksCheckBox"
  Content="{l:Tr Admin.Looks}"
- FontSize="16"
+ FontSize="18"
  Foreground="White" />
  <TextBlock Text="{l:Tr Admin.LooksHint}"
  TextWrapping="Wrap"
@@ -246,14 +246,14 @@
  <ComboBox x:Name="BeautyFilterComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,14" />
 
  <!-- Test Photo Action -->
- <Border Background="#12100C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,12">
+ <Border Background="#0A0906" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,12">
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
  <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
- <TextBlock Text="{l:Tr Admin.TestPhoto}" FontSize="15" FontWeight="SemiBold" Foreground="White" />
+ <TextBlock Text="{l:Tr Admin.TestPhoto}" FontSize="17" FontWeight="SemiBold" Foreground="White" />
  <TextBlock Text="{l:Tr Admin.TestPhotoHint}"
  Style="{StaticResource Caption}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
  </StackPanel>
@@ -261,7 +261,7 @@
  Content="{l:Tr Admin.TestPhotoButton}"
  Style="{StaticResource TouchGlassButton}"
  Padding="16,10"
- FontSize="14"
+ FontSize="16"
  FontWeight="SemiBold"
  Click="OnTakeTestPhotoClick" />
  </Grid>
@@ -284,8 +284,8 @@
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
  <Ellipse x:Name="DigiCamStatusIndicator" Grid.Column="0" Width="10" Height="10" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
- <TextBlock x:Name="DigiCamStatusText" Grid.Column="1" Text="{l:Tr Admin.DriverReady}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
- <Button Grid.Column="2" Content="{l:Tr Admin.Refresh}" Style="{StaticResource TouchGlassButton}" Padding="12,6" FontSize="13" Click="OnCheckDigiCamStatusClick" />
+ <TextBlock x:Name="DigiCamStatusText" Grid.Column="1" Text="{l:Tr Admin.DriverReady}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+ <Button Grid.Column="2" Content="{l:Tr Admin.Refresh}" Style="{StaticResource TouchGlassButton}" Padding="12,6" FontSize="15" Click="OnCheckDigiCamStatusClick" />
  </Grid>
  </Border>
  </StackPanel>
@@ -365,8 +365,8 @@
 
  <Button Style="{StaticResource TouchGlassButton}" HorizontalAlignment="Left" Margin="0,0,0,12" Click="OnOpenTemplatesFolderClick">
  <StackPanel Orientation="Horizontal">
- <TextBlock Text=" " FontSize="16" />
- <TextBlock Text="{l:Tr Admin.OpenTemplates}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text=" " FontSize="18" />
+ <TextBlock Text="{l:Tr Admin.OpenTemplates}" FontSize="16" FontWeight="SemiBold" />
  </StackPanel>
  </Button>
 
@@ -374,11 +374,14 @@
  <TextBlock Text="{l:Tr Admin.PngHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
  <WrapPanel Margin="0,0,0,4">
  <Button Content="{l:Tr Admin.LoadOverlayPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
- <Button Content="{l:Tr Admin.LoadBackgroundPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnLoadBackgroundPngClick" />
  <Button Content="{l:Tr Admin.ClearOverlayPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
- <Button Content="{l:Tr Admin.ClearBackgroundPng}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Margin="0,0,8,8" Click="OnClearBackgroundPngClick" />
  </WrapPanel>
  <TextBlock x:Name="PngStatusText" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+ <TextBlock Text="{l:Tr Admin.FrameListTitle}" Style="{StaticResource Eyebrow}" Margin="0,8,0,6" />
+ <StackPanel x:Name="FramesListPanel" />
+ <TextBlock x:Name="FramesEmptyText" Text="{l:Tr Admin.FrameNone}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+ <CheckBox x:Name="RandomFrameCheckBox" Content="{l:Tr Admin.RandomFrame}" FontSize="18" Foreground="White" Margin="0,8,0,0" />
+ <TextBlock Text="{l:Tr Admin.RandomFrameHint}" Style="{StaticResource Caption}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="28,2,0,0" />
  </StackPanel>
  </Border>
 
@@ -387,12 +390,12 @@
  <StackPanel>
  <TextBlock Text="{l:Tr Admin.ModesSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,6" />
  <TextBlock Text="{l:Tr Admin.ModesHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
- <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
- <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
- <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
- <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
- <CheckBox x:Name="ModeBoomerangCheckBox" Content="{l:Tr Admin.ModeBoomerang}" FontSize="16" Foreground="White" Margin="0,0,0,6" />
- <CheckBox x:Name="ModeVideoCheckBox" Content="{l:Tr Admin.ModeVideo}" FontSize="16" Foreground="White" />
+ <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
+ <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
+ <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
+ <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
+ <CheckBox x:Name="ModeBoomerangCheckBox" Content="{l:Tr Admin.ModeBoomerang}" FontSize="18" Foreground="White" Margin="0,0,0,6" />
+ <CheckBox x:Name="ModeVideoCheckBox" Content="{l:Tr Admin.ModeVideo}" FontSize="18" Foreground="White" />
  </StackPanel>
  </Border>
 
@@ -400,7 +403,7 @@
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="18" Margin="0,0,0,14">
  <StackPanel>
  <TextBlock Text="{l:Tr Admin.GallerySection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
- <CheckBox x:Name="EnableGalleryCheckBox" Content="{l:Tr Admin.EnableGallery}" FontSize="16" Foreground="White" />
+ <CheckBox x:Name="EnableGalleryCheckBox" Content="{l:Tr Admin.EnableGallery}" FontSize="18" Foreground="White" />
  <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="28,4,0,0" />
  </StackPanel>
  </Border>
@@ -410,11 +413,11 @@
  <StackPanel>
  <TextBlock Text="{l:Tr Admin.Branding}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
 
- <CheckBox x:Name="ShowLogoCheckBox" Content="{l:Tr Admin.ShowLogo}" FontSize="16" Foreground="White" Margin="0,0,0,8" />
+ <CheckBox x:Name="ShowLogoCheckBox" Content="{l:Tr Admin.ShowLogo}" FontSize="18" Foreground="White" Margin="0,0,0,8" />
  <TextBlock Text="{l:Tr Admin.LogoPosition}" Style="{StaticResource FieldLabel}" />
  <ComboBox x:Name="LogoPositionComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,12" />
 
- <CheckBox x:Name="ShowEventTextCheckBox" Content="{l:Tr Admin.ShowEventText}" FontSize="16" Foreground="White" Margin="0,0,0,8" />
+ <CheckBox x:Name="ShowEventTextCheckBox" Content="{l:Tr Admin.ShowEventText}" FontSize="18" Foreground="White" Margin="0,0,0,8" />
  <TextBlock Text="{l:Tr Admin.EventTextFormat}" Style="{StaticResource FieldLabel}" />
  <ComboBox x:Name="EventTextFormatComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,6" />
  <TextBlock Text="{l:Tr Admin.EventTextPreviewShort}" Style="{StaticResource Caption}" Foreground="{StaticResource TextSecondaryBrush}" />
@@ -494,22 +497,22 @@
 
  <Button Grid.Column="0" Style="{StaticResource TouchGlassButton}" Click="OnTestPrintClick">
  <StackPanel Orientation="Horizontal">
- <TextBlock Text=" " FontSize="16" />
- <TextBlock Text="{l:Tr Admin.TestPrint}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text=" " FontSize="18" />
+ <TextBlock Text="{l:Tr Admin.TestPrint}" FontSize="16" FontWeight="SemiBold" />
  </StackPanel>
  </Button>
 
  <CheckBox Grid.Column="2"
  x:Name="AutoPrintCheckBox"
  Content="{l:Tr Admin.AutoPrintShort}"
- FontSize="15"
+ FontSize="17"
  Foreground="White"
  VerticalAlignment="Center" />
  </Grid>
 
  <CheckBox x:Name="BorderlessPrintCheckBox"
  Content="{l:Tr Admin.Borderless}"
- FontSize="15"
+ FontSize="17"
  Foreground="White"
  Margin="0,0,0,10" />
 
@@ -524,10 +527,10 @@
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="18">
  <StackPanel>
  <TextBlock Text="{l:Tr Admin.QuotaSection}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
- <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" FontSize="16" Foreground="White" Margin="0,0,0,10" Checked="OnQuotaSettingChanged" Unchecked="OnQuotaSettingChanged" />
+ <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" FontSize="18" Foreground="White" Margin="0,0,0,10" Checked="OnQuotaSettingChanged" Unchecked="OnQuotaSettingChanged" />
  <TextBlock Text="{l:Tr Admin.QuotaLimit}" Style="{StaticResource FieldLabel}" />
  <ComboBox x:Name="QuotaLimitComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" SelectionChanged="OnQuotaLimitChanged" />
- <TextBlock x:Name="QuotaStatusText" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,0,0,6" />
+ <TextBlock x:Name="QuotaStatusText" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,0,0,6" />
  <TextBlock Text="{l:Tr Admin.QuotaHint}" Style="{StaticResource Caption}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
  <Button Content="{l:Tr Admin.QuotaReset}" Style="{StaticResource TouchGlassButton}" HorizontalAlignment="Left" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnResetQuotaClick" />
  <TextBlock x:Name="QuotaResetStatusText" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,6,0,0" Visibility="Collapsed" />
@@ -552,8 +555,8 @@
  Margin="0,10,0,0">
  <StackPanel>
  <Grid Margin="0,0,0,4">
- <TextBlock Text="{l:Tr Osk.Title}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" />
- <Button HorizontalAlignment="Right" Style="{StaticResource TouchKeyButton}" Content="{l:Tr Osk.Close}" Width="90" Height="30" FontSize="11" Click="OnCloseKeyboardClick" />
+ <TextBlock Text="{l:Tr Osk.Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" />
+ <Button HorizontalAlignment="Right" Style="{StaticResource TouchKeyButton}" Content="{l:Tr Osk.Close}" Width="90" Height="30" FontSize="13" Click="OnCloseKeyboardClick" />
  </Grid>
 
  <!-- Numbers Row -->
@@ -641,6 +644,79 @@
  <Button Grid.Column="2" Content="{l:Tr Admin.Save}" Style="{StaticResource TouchActionButton}" Click="OnSaveClick" />
  </Grid>
 
+ <!-- Frame preview & adjustment submenu (opened with "Visualiser") -->
+ <Grid x:Name="FrameEditorOverlay" Grid.Row="0" Grid.RowSpan="4" Background="#E6080808" Visibility="Collapsed">
+ <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5" CornerRadius="6" Padding="20" MaxWidth="680" MaxHeight="780" HorizontalAlignment="Center" VerticalAlignment="Center">
+ <ScrollViewer VerticalScrollBarVisibility="Auto">
+ <StackPanel>
+ <Grid Margin="0,0,0,10">
+ <StackPanel>
+ <TextBlock Text="{l:Tr Admin.FramePreviewTitle}" Style="{StaticResource H2}" FontSize="20" />
+ <TextBlock x:Name="FrameEditorNameText" Style="{StaticResource Caption}" />
+ </StackPanel>
+ <Button HorizontalAlignment="Right" VerticalAlignment="Top" Content="{l:Tr Common.Cancel}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Click="OnCloseFrameEditorClick" />
+ </Grid>
+ <TextBlock Text="{l:Tr Admin.FramePreviewHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+ <Border HorizontalAlignment="Center" Background="#202020" CornerRadius="4" Margin="0,0,0,10">
+ <Canvas x:Name="FramePreviewCanvas" ClipToBounds="True" />
+ </Border>
+ <TextBlock Text="{l:Tr Admin.FrameSlotLabel}" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+ <ComboBox x:Name="FrameSlotComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" SelectionChanged="OnFrameSlotSelectionChanged" />
+ <WrapPanel Margin="0,0,0,6">
+ <Button Content="{l:Tr Admin.FrameAddZone}" Style="{StaticResource TouchGlassButton}" Padding="10,6" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
+ <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" Style="{StaticResource TouchGlassButton}" Padding="10,6" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
+ <Button Content="{l:Tr Admin.FrameRedetect}" Style="{StaticResource TouchGlassButton}" Padding="10,6" Margin="0,0,8,6" Click="OnRedetectFrameSlotsClick" />
+ </WrapPanel>
+
+ <Grid Margin="0,0,0,4">
+ <Grid.ColumnDefinitions>
+ <ColumnDefinition Width="140" />
+ <ColumnDefinition Width="*" />
+ <ColumnDefinition Width="64" />
+ </Grid.ColumnDefinitions>
+ <TextBlock Grid.Column="0" Text="{l:Tr Admin.FramePosX}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
+ <Slider Grid.Column="1" x:Name="FrameXSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameXValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ </Grid>
+ <Grid Margin="0,0,0,4">
+ <Grid.ColumnDefinitions>
+ <ColumnDefinition Width="140" />
+ <ColumnDefinition Width="*" />
+ <ColumnDefinition Width="64" />
+ </Grid.ColumnDefinitions>
+ <TextBlock Grid.Column="0" Text="{l:Tr Admin.FramePosY}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
+ <Slider Grid.Column="1" x:Name="FrameYSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameYValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ </Grid>
+ <Grid Margin="0,0,0,4">
+ <Grid.ColumnDefinitions>
+ <ColumnDefinition Width="140" />
+ <ColumnDefinition Width="*" />
+ <ColumnDefinition Width="64" />
+ </Grid.ColumnDefinitions>
+ <TextBlock Grid.Column="0" Text="{l:Tr Admin.FrameWidth}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
+ <Slider Grid.Column="1" x:Name="FrameWidthSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameWidthValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ </Grid>
+ <Grid Margin="0,0,0,8">
+ <Grid.ColumnDefinitions>
+ <ColumnDefinition Width="140" />
+ <ColumnDefinition Width="*" />
+ <ColumnDefinition Width="64" />
+ </Grid.ColumnDefinitions>
+ <TextBlock Grid.Column="0" Text="{l:Tr Admin.FrameHeight}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
+ <Slider Grid.Column="1" x:Name="FrameHeightSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameHeightValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ </Grid>
+ <Grid>
+ <TextBlock x:Name="FrameEditorStatusText" VerticalAlignment="Center" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" />
+ <Button HorizontalAlignment="Right" Content="{l:Tr Admin.FrameSave}" Style="{StaticResource TouchActionButton}" Padding="18,10" Click="OnSaveFrameEditorClick" />
+ </Grid>
+ </StackPanel>
+ </ScrollViewer>
+ </Border>
+ </Grid>
+
  <!-- Test Photo Preview Modal Overlay -->
  <Grid x:Name="TestPhotoOverlay" Grid.Row="0" Grid.RowSpan="4" Background="#F00A0A12" Visibility="Collapsed">
  <Border Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1.5" CornerRadius="6" Margin="24" Padding="20">
@@ -654,7 +730,7 @@
  <!-- Header -->
  <Grid Grid.Row="0" Margin="0,0,0,12">
  <StackPanel>
- <TextBlock Text="{l:Tr Admin.TestPreviewTitle}" Style="{StaticResource H2}" FontSize="20" />
+ <TextBlock Text="{l:Tr Admin.TestPreviewTitle}" Style="{StaticResource H2}" FontSize="22" />
  <TextBlock Text="{l:Tr Admin.TestPreviewHint}"
  Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}" Margin="0,2,0,0" />
  </StackPanel>
@@ -662,7 +738,7 @@
  Style="{StaticResource CircularIconButton}"
  Width="36" Height="36"
  Click="OnCloseTestPhotoClick">
- <TextBlock Text="" FontSize="16" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" />
  </Button>
  </Grid>
 

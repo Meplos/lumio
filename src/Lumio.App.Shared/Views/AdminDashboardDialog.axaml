@@ -24,14 +24,14 @@
  <!-- Header -->
  <Grid Grid.Row="0" Margin="0,0,0,14">
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.Title}" FontSize="22" FontWeight="Bold" Foreground="White" />
- <TextBlock Text="{l:Tr Admin.Subtitle}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.Title}" FontSize="24" FontWeight="Bold" Foreground="White" />
+ <TextBlock Text="{l:Tr Admin.Subtitle}" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
  </StackPanel>
  <Button HorizontalAlignment="Right" VerticalAlignment="Top"
  Width="36" Height="36" CornerRadius="6"
  Background="{StaticResource GlassBrush}"
  Click="OnCloseClick">
- <TextBlock Text="" FontSize="16" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+ <TextBlock Text="" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
  </Button>
  </Grid>
 
@@ -46,13 +46,13 @@
  <!-- Version & updates -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.Version}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock x:Name="CurrentVersionText" Text="Lumio" FontSize="14" Foreground="White" />
+ <TextBlock Text="{l:Tr Admin.Version}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock x:Name="CurrentVersionText" Text="Lumio" FontSize="16" Foreground="White" />
  <Border x:Name="UpdateAvailablePanel" IsVisible="False" Background="#2210B981" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8">
  <Grid ColumnDefinitions="*,Auto">
- <TextBlock x:Name="UpdateAvailableText" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+ <TextBlock x:Name="UpdateAvailableText" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
  <Button Grid.Column="1" Margin="10,0,0,0" CornerRadius="6" Padding="12,8" Click="OnOpenReleaseClick">
- <TextBlock Text="{l:Tr Admin.Download}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text="{l:Tr Admin.Download}" FontSize="16" FontWeight="SemiBold" />
  </Button>
  </Grid>
  </Border>
@@ -62,7 +62,7 @@
  <!-- Quick Actions -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.QuickActions}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuickActions}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
@@ -71,10 +71,10 @@
  </Grid.ColumnDefinitions>
 
  <Button Grid.Column="0" CornerRadius="6" Padding="10" Click="OnOpenFolderClick">
- <TextBlock Text="{l:Tr Admin.OpenPhotos}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
+ <TextBlock Text="{l:Tr Admin.OpenPhotos}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
  </Button>
  <Button Grid.Column="2" CornerRadius="6" Padding="10" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnExitAppClick">
- <TextBlock Text="{l:Tr Admin.Quit}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
+ <TextBlock Text="{l:Tr Admin.Quit}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
  </Button>
  </Grid>
  </StackPanel>
@@ -83,35 +83,35 @@
  <!-- Event & Storage -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.EventStorage}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.EventStorage}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.EventName}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBox x:Name="EventNameTextBox" CornerRadius="6" FontSize="14" Padding="10,8" GotFocus="OnInputGotFocus" />
+ <TextBlock Text="{l:Tr Admin.EventName}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBox x:Name="EventNameTextBox" CornerRadius="6" FontSize="16" Padding="10,8" GotFocus="OnInputGotFocus" />
  </StackPanel>
 
  <Grid ColumnDefinitions="*,Auto">
- <TextBlock x:Name="EventFolderInfoText" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+ <TextBlock x:Name="EventFolderInfoText" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
  <Button Grid.Column="1" Margin="10,0,0,0" CornerRadius="6" Padding="12,8" Click="OnStartNewEventClick">
- <TextBlock Text="{l:Tr Admin.NewEvent}" FontSize="14" FontWeight="SemiBold" />
+ <TextBlock Text="{l:Tr Admin.NewEvent}" FontSize="16" FontWeight="SemiBold" />
  </Button>
  </Grid>
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.OutputFolder}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.OutputFolder}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
  <ColumnDefinition Width="8" />
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
- <TextBox x:Name="OutputFolderTextBox" Grid.Column="0" CornerRadius="6" FontSize="14" Padding="10,8" GotFocus="OnInputGotFocus" />
+ <TextBox x:Name="OutputFolderTextBox" Grid.Column="0" CornerRadius="6" FontSize="16" Padding="10,8" GotFocus="OnInputGotFocus" />
  <Button Grid.Column="2" Content="{l:Tr Admin.Browse}" CornerRadius="6" Padding="12,8" Click="OnBrowseOutputFolderClick" />
  </Grid>
  </StackPanel>
 
  <StackPanel x:Name="UsbDrivesPanel" Spacing="4" Margin="0,4,0,0">
- <TextBlock Text="{l:Tr Admin.UsbDrives}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.UsbDrives}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
@@ -121,7 +121,7 @@
  <ComboBox x:Name="UsbDrivesComboBox" Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="6" />
  <Button x:Name="SelectUsbButton" Grid.Column="2" Content="{l:Tr Admin.UseAsStorage}" CornerRadius="6" Padding="12,8" Click="OnSelectUsbDriveClick" />
  </Grid>
- <TextBlock x:Name="UsbStatusText" Text="" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" Margin="2,2,0,0" />
+ <TextBlock x:Name="UsbStatusText" Text="" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" Margin="2,2,0,0" />
  </StackPanel>
  </StackPanel>
  </Border>
@@ -129,38 +129,38 @@
  <!-- Language -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.LanguageSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.LanguageSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <ComboBox x:Name="LanguageComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  <WrapPanel>
  <Button Content="{l:Tr Admin.LanguageImport}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnImportLanguageClick" />
  <Button Content="{l:Tr Admin.LanguageExport}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnExportLanguageClick" />
  <Button x:Name="RemoveLanguageButton" Content="{l:Tr Admin.LanguageRemove}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnRemoveLanguageClick" />
  </WrapPanel>
- <TextBlock Text="{l:Tr Admin.LanguageHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBlock x:Name="LanguageFolderText" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBlock x:Name="LanguageStatusText" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock Text="{l:Tr Admin.LanguageHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="LanguageFolderText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="LanguageStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
  </StackPanel>
  </Border>
 
  <!-- Touch Keyboard & PIN -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.TouchSecurity}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.TouchSecurity}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
  <CheckBox x:Name="OnScreenKeyboardCheckBox"
  Content="{l:Tr Admin.EnableOsk}"
  IsCheckedChanged="OnKeyboardToggleChanged" />
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.ChangePin}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBox x:Name="AdminPinTextBox" CornerRadius="6" FontSize="15" MaxLength="8" PasswordChar="•" Padding="10,8" GotFocus="OnInputGotFocus" />
+ <TextBlock Text="{l:Tr Admin.ChangePin}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBox x:Name="AdminPinTextBox" CornerRadius="6" FontSize="17" MaxLength="8" PasswordChar="•" Padding="10,8" GotFocus="OnInputGotFocus" />
  </StackPanel>
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.DeletePin}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBox x:Name="DeletePinTextBox" CornerRadius="6" FontSize="15" MaxLength="8" PasswordChar="•" Padding="10,8" Watermark="{l:Tr Admin.DeletePinEmpty}" GotFocus="OnInputGotFocus" />
+ <TextBlock Text="{l:Tr Admin.DeletePin}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBox x:Name="DeletePinTextBox" CornerRadius="6" FontSize="17" MaxLength="8" PasswordChar="•" Padding="10,8" Watermark="{l:Tr Admin.DeletePinEmpty}" GotFocus="OnInputGotFocus" />
  <TextBlock Text="{l:Tr Admin.DeletePinHint}"
- TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+ TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  </StackPanel>
  </StackPanel>
  </Border>
@@ -177,12 +177,12 @@
  <!-- Camera Selection -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.CameraSelection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.CameraSelection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.ActiveCamera}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.ActiveCamera}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="CameraSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
- <TextBlock x:Name="CameraDetectionStatusText" Text="{l:Tr Admin.DetectingCameras}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
+ <TextBlock x:Name="CameraDetectionStatusText" Text="{l:Tr Admin.DetectingCameras}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
  </StackPanel>
 
  <CheckBox x:Name="MirrorLiveViewCheckBox" Content="{l:Tr Admin.MirrorLiveView}" Margin="0,4,0,0" />
@@ -190,17 +190,17 @@
  <StackPanel Spacing="2">
  <CheckBox x:Name="LiveViewPowerSavingCheckBox" Content="{l:Tr Admin.BatterySaver}" />
  <TextBlock Text="{l:Tr Admin.BatterySaverHint}"
- TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
  </StackPanel>
 
  <StackPanel Spacing="2">
  <CheckBox x:Name="GuestLooksCheckBox" Content="{l:Tr Admin.Looks}" />
  <TextBlock Text="{l:Tr Admin.LooksHint}"
- TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
  </StackPanel>
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.BeautyFilter}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.BeautyFilter}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="BeautyFilterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
  </StackPanel>
@@ -209,15 +209,15 @@
  <!-- DSLR / Multi-Vendor Info -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="6">
- <TextBlock Text="{l:Tr Admin.VendorSupport}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.VendorSupportHint}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+ <TextBlock Text="{l:Tr Admin.VendorSupport}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.VendorSupportHint}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
  </StackPanel>
  </Border>
 
  <!-- DSLR Manual Controls -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="12">
- <TextBlock Text="{l:Tr Admin.DslrControl}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.DslrControl}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
  <Grid>
  <Grid.ColumnDefinitions>
@@ -228,13 +228,13 @@
 
  <!-- ISO -->
  <StackPanel Grid.Column="0" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Iso}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.Iso}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="CameraIsoComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
 
  <!-- Shutter Speed -->
  <StackPanel Grid.Column="2" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Shutter}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.Shutter}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="CameraShutterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
  </Grid>
@@ -248,24 +248,24 @@
 
  <!-- Aperture -->
  <StackPanel Grid.Column="0" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Aperture}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.Aperture}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="CameraApertureComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
 
  <!-- White Balance -->
  <StackPanel Grid.Column="2" Spacing="4">
- <TextBlock Text="{l:Tr Admin.WhiteBalance}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.WhiteBalance}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="CameraWhiteBalanceComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
  </Grid>
 
  <!-- Exposure Compensation -->
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.Exposure}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.Exposure}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="CameraExposureCompComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
 
- <TextBlock Text="{l:Tr Admin.DslrTip}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,0" />
+ <TextBlock Text="{l:Tr Admin.DslrTip}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,0" />
  </StackPanel>
  </Border>
 
@@ -281,25 +281,30 @@
  <!-- Template Selection & PNG upload -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.Layout}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.Layout}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <ComboBox x:Name="TemplateSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
- <TextBlock Text="{l:Tr Admin.PngSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,8,0,0" />
- <TextBlock Text="{l:Tr Admin.PngHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.PngSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,8,0,0" />
+ <TextBlock Text="{l:Tr Admin.PngHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <WrapPanel>
  <Button Content="{l:Tr Admin.LoadOverlayPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
- <Button Content="{l:Tr Admin.LoadBackgroundPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadBackgroundPngClick" />
  <Button Content="{l:Tr Admin.ClearOverlayPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
- <Button Content="{l:Tr Admin.ClearBackgroundPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnClearBackgroundPngClick" />
  </WrapPanel>
- <TextBlock x:Name="PngStatusText" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock x:Name="PngStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock Text="{l:Tr Admin.FrameListTitle}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,8,0,0" />
+ <StackPanel x:Name="FramesListPanel" Spacing="8" />
+ <TextBlock x:Name="FramesEmptyText" Text="{l:Tr Admin.FrameNone}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <StackPanel Spacing="2" Margin="0,8,0,0">
+ <CheckBox x:Name="RandomFrameCheckBox" Content="{l:Tr Admin.RandomFrame}" />
+ <TextBlock Text="{l:Tr Admin.RandomFrameHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ </StackPanel>
  </StackPanel>
  </Border>
 
  <!-- Guest photo modes -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.ModesSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.ModesHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.ModesSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.ModesHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" />
  <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" />
  <CheckBox x:Name="ModeQuadCheckBox" Content="{l:Tr Admin.ModeQuad}" />
@@ -312,28 +317,28 @@
  <!-- Gallery -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="6">
- <TextBlock Text="{l:Tr Admin.GallerySection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.GallerySection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <CheckBox x:Name="EnableGalleryCheckBox" Content="{l:Tr Admin.EnableGallery}" />
- <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
  </StackPanel>
  </Border>
 
  <!-- Photo Branding & Event Text -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.Branding}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.Branding}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
  <CheckBox x:Name="ShowLogoCheckBox" Content="{l:Tr Admin.ShowLogo}" />
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.LogoPosition}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.LogoPosition}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="LogoPositionComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
 
  <CheckBox x:Name="ShowEventTextCheckBox" Content="{l:Tr Admin.ShowEventText}" Margin="0,4,0,0" />
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.EventTextFormat}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.EventTextFormat}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="EventTextFormatComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
- <TextBlock Text="{l:Tr Admin.EventTextPreview}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
+ <TextBlock Text="{l:Tr Admin.EventTextPreview}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
  </StackPanel>
  </StackPanel>
  </Border>
@@ -341,7 +346,7 @@
  <!-- Timing & Video -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.Timers}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.Timers}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
@@ -349,21 +354,21 @@
  <ColumnDefinition Width="*" />
  </Grid.ColumnDefinitions>
  <StackPanel Grid.Column="0" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Countdown}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.Countdown}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <NumericUpDown x:Name="CountdownUpDown" Minimum="1" Maximum="15" Value="3" CornerRadius="6" />
  </StackPanel>
  <StackPanel Grid.Column="2" Spacing="4">
- <TextBlock Text="{l:Tr Admin.ReviewSeconds}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.ReviewSeconds}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <NumericUpDown x:Name="ReviewUpDown" Minimum="3" Maximum="60" Value="12" CornerRadius="6" />
  </StackPanel>
  </Grid>
 
  <StackPanel Spacing="4" Margin="0,4,0,0">
- <TextBlock Text="{l:Tr Admin.VideoMax}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.VideoMax}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <NumericUpDown x:Name="VideoDurationUpDown" Minimum="5" Maximum="120" Value="20" CornerRadius="6" />
  </StackPanel>
  <StackPanel Spacing="4" Margin="0,4,0,0">
- <TextBlock Text="{l:Tr Admin.MaxCopies}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.MaxCopies}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <NumericUpDown x:Name="MaxCopiesUpDown" Minimum="1" Maximum="10" Value="2" CornerRadius="6" />
  </StackPanel>
  </StackPanel>
@@ -380,10 +385,10 @@
 
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.PrinterSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.PrinterSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <ComboBox x:Name="PrinterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  <TextBlock Text="{l:Tr Admin.WlanHint}"
- TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+ TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <CheckBox x:Name="AutoPrintCheckBox" Content="{l:Tr Admin.AutoPrint}" Margin="0,4,0,0" />
  <CheckBox x:Name="BorderlessPrintCheckBox" Content="{l:Tr Admin.Borderless}" />
  </StackPanel>
@@ -392,16 +397,16 @@
  <!-- Global print quota -->
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.QuotaSection}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuotaSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
  <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" />
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.QuotaLimit}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuotaLimit}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
  <ComboBox x:Name="QuotaLimitComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
  </StackPanel>
- <TextBlock x:Name="QuotaStatusText" Text="" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.QuotaHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="QuotaStatusText" Text="" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuotaHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <Button Content="{l:Tr Admin.QuotaReset}" CornerRadius="6" Padding="12,8" HorizontalAlignment="Left" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnResetQuotaClick" />
- <TextBlock x:Name="QuotaResetStatusText" Text="" FontSize="11" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock x:Name="QuotaResetStatusText" Text="" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
  </StackPanel>
  </Border>
 
@@ -423,8 +428,8 @@
  Margin="0,8,0,0">
  <StackPanel Spacing="4">
  <Grid>
- <TextBlock Text="{l:Tr Osk.Title}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" />
- <Button HorizontalAlignment="Right" Content="{l:Tr Osk.Close}" FontSize="11" Padding="8,4" CornerRadius="6" Click="OnCloseKeyboardClick" />
+ <TextBlock Text="{l:Tr Osk.Title}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" />
+ <Button HorizontalAlignment="Right" Content="{l:Tr Osk.Close}" FontSize="13" Padding="8,4" CornerRadius="6" Click="OnCloseKeyboardClick" />
  </Grid>
 
  <!-- Numbers Row -->
@@ -534,13 +539,72 @@
  HorizontalAlignment="Center"
  VerticalAlignment="Center">
  <StackPanel Spacing="16">
- <TextBlock Text="{l:Tr Admin.QuotaResetConfirmTitle}" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" />
- <TextBlock Text="{l:Tr Admin.QuotaResetConfirm}" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+ <TextBlock Text="{l:Tr Admin.QuotaResetConfirmTitle}" FontSize="22" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" />
+ <TextBlock Text="{l:Tr Admin.QuotaResetConfirm}" FontSize="17" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
  <Grid ColumnDefinitions="*,12,*">
  <Button Grid.Column="0" Content="{l:Tr Common.Cancel}" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnQuotaResetCancelClick" />
  <Button Grid.Column="2" Content="{l:Tr Admin.QuotaReset}" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnQuotaResetConfirmClick" />
  </Grid>
  </StackPanel>
+ </Border>
+ </Grid>
+
+ <!-- Frame preview & adjustment submenu (opened with "Visualiser") -->
+ <Grid x:Name="FrameEditorOverlay"
+ Grid.Row="0" Grid.RowSpan="4"
+ IsVisible="False"
+ Background="#E6080808">
+ <Border Background="{StaticResource SurfaceBrush}"
+ BorderBrush="{StaticResource AccentBrush}"
+ BorderThickness="1.5"
+ CornerRadius="6"
+ Padding="20"
+ MaxWidth="680"
+ MaxHeight="780"
+ HorizontalAlignment="Center"
+ VerticalAlignment="Center">
+ <ScrollViewer VerticalScrollBarVisibility="Auto">
+ <StackPanel Spacing="12">
+ <Grid ColumnDefinitions="*,Auto">
+ <StackPanel Spacing="2">
+ <TextBlock Text="{l:Tr Admin.FramePreviewTitle}" FontSize="20" FontWeight="Bold" Foreground="White" />
+ <TextBlock x:Name="FrameEditorNameText" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ </StackPanel>
+ <Button Grid.Column="1" Content="{l:Tr Common.Cancel}" CornerRadius="6" Padding="12,8" Click="OnCloseFrameEditorClick" />
+ </Grid>
+ <TextBlock Text="{l:Tr Admin.FramePreviewHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <Border HorizontalAlignment="Center" Background="#202020" CornerRadius="4">
+ <Canvas x:Name="FramePreviewCanvas" ClipToBounds="True" />
+ </Border>
+ <StackPanel x:Name="FrameSlotSelectorPanel" Spacing="4">
+ <TextBlock Text="{l:Tr Admin.FrameSlotLabel}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <ComboBox x:Name="FrameSlotComboBox" HorizontalAlignment="Stretch" CornerRadius="6" SelectionChanged="OnFrameSlotSelectionChanged" />
+ <WrapPanel Margin="0,4,0,0">
+ <Button Content="{l:Tr Admin.FrameAddZone}" CornerRadius="6" Padding="10,6" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
+ <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" CornerRadius="6" Padding="10,6" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
+ <Button Content="{l:Tr Admin.FrameRedetect}" CornerRadius="6" Padding="10,6" Margin="0,0,8,6" Click="OnRedetectFrameSlotsClick" />
+ </WrapPanel>
+ </StackPanel>
+ <Grid ColumnDefinitions="140,*,64" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+ <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr Admin.FramePosX}" VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <Slider Grid.Row="0" Grid.Column="1" x:Name="FrameXSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Row="0" Grid.Column="2" x:Name="FrameXValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" Foreground="White" />
+ <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr Admin.FramePosY}" VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <Slider Grid.Row="1" Grid.Column="1" x:Name="FrameYSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Row="1" Grid.Column="2" x:Name="FrameYValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" Foreground="White" />
+ <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Tr Admin.FrameWidth}" VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <Slider Grid.Row="2" Grid.Column="1" x:Name="FrameWidthSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Row="2" Grid.Column="2" x:Name="FrameWidthValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" Foreground="White" />
+ <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Tr Admin.FrameHeight}" VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <Slider Grid.Row="3" Grid.Column="1" x:Name="FrameHeightSlider" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Row="3" Grid.Column="2" x:Name="FrameHeightValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" Foreground="White" />
+ </Grid>
+ <Grid ColumnDefinitions="*,Auto">
+ <TextBlock x:Name="FrameEditorStatusText" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" />
+ <Button Grid.Column="1" Content="{l:Tr Admin.FrameSave}" Background="{StaticResource AccentGradientBrush}" Foreground="White" FontWeight="Bold" CornerRadius="6" Padding="18,10" Click="OnSaveFrameEditorClick" />
+ </Grid>
+ </StackPanel>
+ </ScrollViewer>
  </Border>
  </Grid>
  </Grid>

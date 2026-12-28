@@ -25,9 +25,6 @@ public sealed class TemplateStore
 
     public string TemplatesDirectory => _templatesDirectory;
 
-    /// <summary>Folder for PNG frames, backgrounds and graphic elements loaded from the admin menu.</summary>
-    public string AssetsDirectory => Path.Combine(_templatesDirectory, "Assets");
-
     public void EnsureDefaultTemplates()
     {
         Directory.CreateDirectory(_templatesDirectory);
@@ -61,47 +58,6 @@ public sealed class TemplateStore
                 }
             }
         }
-    }
-
-    /// <summary>
-    /// Copies a PNG chosen by the admin into Lumio's assets folder and returns the stored path.
-    /// Works for frames (overlays), backgrounds and other graphic elements without editing JSON by hand.
-    /// </summary>
-    public string ImportPng(string sourcePath)
-    {
-        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
-            throw new FileNotFoundException("PNG file not found.", sourcePath);
-        if (!string.Equals(Path.GetExtension(sourcePath), ".png", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Only PNG files are supported.");
-
-        Directory.CreateDirectory(AssetsDirectory);
-        var safeName = new string(Path.GetFileNameWithoutExtension(sourcePath)
-            .Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray());
-        if (safeName.Length == 0)
-            safeName = "graphic";
-        var target = Path.Combine(AssetsDirectory, $"{safeName}-{Guid.NewGuid():N}.png");
-        File.Copy(sourcePath, target);
-        return target;
-    }
-
-    /// <summary>Sets (or clears with null/empty) the PNG background of an existing template.</summary>
-    public BoothTemplate? SetBackgroundPng(string templateId, string? pngPath)
-    {
-        var template = GetById(templateId);
-        if (template is null) return null;
-        template.BackgroundImagePath = string.IsNullOrWhiteSpace(pngPath) ? null : pngPath;
-        Save(template);
-        return template;
-    }
-
-    /// <summary>Sets (or clears with null/empty) the PNG frame/graphic overlay of an existing template.</summary>
-    public BoothTemplate? SetOverlayPng(string templateId, string? pngPath)
-    {
-        var template = GetById(templateId);
-        if (template is null) return null;
-        template.OverlayImagePath = string.IsNullOrWhiteSpace(pngPath) ? null : pngPath;
-        Save(template);
-        return template;
     }
 
     public IReadOnlyList<BoothTemplate> GetAllTemplates()

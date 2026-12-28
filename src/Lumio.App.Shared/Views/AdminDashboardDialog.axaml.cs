@@ -4,8 +4,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Lumio.Camera;
 using Lumio.Core.Camera;
@@ -15,6 +19,7 @@ using Lumio.Core.Storage;
 using Lumio.Core.Updates;
 using Lumio.Imaging;
 using Lumio.Printing;
+using SkiaSharp;
 
 namespace Lumio.App.Avalonia.Views;
 
@@ -55,10 +60,19 @@ public partial class AdminDashboardDialog : UserControl
     private readonly EventStorage _storage;
     private readonly SelphyPrintService _printService;
     private readonly TemplateStore _templateStore;
+    private readonly FrameStore _frameStore;
     private readonly PrintQuotaService _printQuota;
     private TextBox? _currentFocusedTextBox;
     private UiTimer? _hardwareScanTimer;
     private int _isScanningHardware;
+    private string? _selectedFrameId;
+    private BoothFrame? _editingFrame;
+    private int _editingSlotIndex;
+    private double _framePreviewScale = 1.0;
+    private bool _updatingFrameEditor;
+    private Bitmap? _framePreviewBitmap;
+    private readonly List<Bitmap> _frameThumbnails = [];
+    private readonly List<Border> _frameSlotBorders = [];
 
     public bool ExitRequested { get; private set; }
     public event EventHandler? Closed;
@@ -77,14 +91,19 @@ public partial class AdminDashboardDialog : UserControl
         EventStorage storage,
         SelphyPrintService? printService = null,
         TemplateStore? templateStore = null,
-        PrintQuotaService? printQuota = null)
+        PrintQuotaService? printQuota = null,
+        FrameStore? frameStore = null)
     {
         InitializeComponent();
         _settingsService = settingsService;
         _storage = storage;
         _printService = printService ?? new SelphyPrintService();
         _templateStore = templateStore ?? new TemplateStore();
+        _frameStore = frameStore ?? new FrameStore();
         _printQuota = printQuota ?? new PrintQuotaService();
+        _selectedFrameId = _settingsService.Current.SelectedFrameId;
+        if (_frameStore.GetById(_selectedFrameId) is null)
+            _selectedFrameId = null;
         _printQuota.Changed += OnPrintQuotaChanged;
 
         LoadSettings();
@@ -93,6 +112,7 @@ public partial class AdminDashboardDialog : UserControl
         PopulateDslrOptions();
         PopulatePrinterOptions();
         PopulateTemplateOptions();
+        PopulateFramesList();
         PopulateBrandingOptions();
         PopulateUsbDrives();
 
@@ -101,6 +121,7 @@ public partial class AdminDashboardDialog : UserControl
             _hardwareScanTimer?.Stop();
             _hardwareScanTimer = null;
             _printQuota.Changed -= OnPrintQuotaChanged;
+            DisposeFrameBitmaps();
         };
 
         _hardwareScanTimer = new UiTimer
@@ -160,6 +181,7 @@ public partial class AdminDashboardDialog : UserControl
         MirrorLiveViewCheckBox.IsChecked = current.MirrorLiveView;
         LiveViewPowerSavingCheckBox.IsChecked = current.LiveViewOnlyDuringCapture;
         GuestLooksCheckBox.IsChecked = current.GuestLooksEnabled;
+        RandomFrameCheckBox.IsChecked = current.RandomFrameEnabled;
         BeautyFilterComboBox.ItemsSource = BeautyFilterLevels;
         BeautyFilterComboBox.SelectedIndex = Math.Clamp(current.BeautyFilterStrength, 0, BeautyFilterLevels.Length - 1);
         PopulateLanguageOptions(current.Language);
@@ -442,6 +464,7 @@ public partial class AdminDashboardDialog : UserControl
         copy.Language = (LanguageComboBox.SelectedItem as LanguageOptionItem)?.Code ?? Localizer.Auto;
         copy.LiveViewOnlyDuringCapture = LiveViewPowerSavingCheckBox.IsChecked ?? true;
         copy.GuestLooksEnabled = GuestLooksCheckBox.IsChecked ?? true;
+        copy.RandomFrameEnabled = RandomFrameCheckBox.IsChecked ?? true;
         copy.BeautyFilterStrength = Math.Max(0, BeautyFilterComboBox.SelectedIndex);
         copy.OnScreenKeyboardEnabled = OnScreenKeyboardCheckBox.IsChecked ?? false;
 
@@ -762,20 +785,165 @@ public partial class AdminDashboardDialog : UserControl
         QuotaResetStatusText.IsVisible = true;
     }
 
-    // ==================== PNG TEMPLATES ====================
+    // ==================== PNG FRAMES ====================
 
-    private string? SelectedTemplateId() =>
-        (TemplateSelectionComboBox.SelectedItem as TemplateOptionItem)?.Id;
-
-    private async Task PickAndApplyPngAsync(bool asOverlay)
+    private void DisposeFrameBitmaps()
     {
-        var templateId = SelectedTemplateId();
-        if (templateId is null)
+        foreach (var thumbnail in _frameThumbnails)
         {
-            ShowPngStatus(L.T("Admin.PngNoTemplate"));
-            return;
+            try { thumbnail.Dispose(); } catch { }
         }
+        _frameThumbnails.Clear();
 
+        try { _framePreviewBitmap?.Dispose(); } catch { }
+        _framePreviewBitmap = null;
+    }
+
+    private void PopulateFramesList()
+    {
+        foreach (var thumbnail in _frameThumbnails)
+        {
+            try { thumbnail.Dispose(); } catch { }
+        }
+        _frameThumbnails.Clear();
+
+        FramesListPanel.Children.Clear();
+        var frames = _frameStore.GetAllFrames();
+        FramesEmptyText.IsVisible = frames.Count == 0;
+
+        foreach (var frame in frames)
+        {
+            var isActive = string.Equals(frame.Id, _selectedFrameId, StringComparison.OrdinalIgnoreCase);
+            var row = new Border
+            {
+                Background = new SolidColorBrush(isActive ? Color.FromArgb(0x30, 0xC2, 0xA5, 0x66) : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)),
+                BorderBrush = new SolidColorBrush(isActive ? Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66) : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10),
+            };
+
+            var grid = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("124,*,Auto"),
+                ColumnSpacing = 12,
+            };
+
+            Control thumbnailControl;
+            if (!string.IsNullOrWhiteSpace(frame.ImagePath) && File.Exists(frame.ImagePath))
+            {
+                try
+                {
+                    var bitmap = new Bitmap(frame.ImagePath);
+                    _frameThumbnails.Add(bitmap);
+                    thumbnailControl = new Image
+                    {
+                        Source = bitmap,
+                        Stretch = Stretch.Uniform,
+                        Width = 120,
+                        Height = 78,
+                    };
+                }
+                catch
+                {
+                    thumbnailControl = new TextBlock { Text = "PNG", Foreground = Brushes.Gray, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center };
+                }
+            }
+            else
+            {
+                thumbnailControl = new TextBlock { Text = "PNG", Foreground = Brushes.Gray, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center };
+            }
+
+            var thumbBorder = new Border
+            {
+                Width = 120,
+                Height = 80,
+                CornerRadius = new CornerRadius(4),
+                ClipToBounds = true,
+                Background = new SolidColorBrush(Color.FromArgb(0xFF, 0x20, 0x20, 0x20)),
+                Child = thumbnailControl,
+            };
+            Grid.SetColumn(thumbBorder, 0);
+            grid.Children.Add(thumbBorder);
+
+            var info = new StackPanel { Spacing = 4, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center };
+            info.Children.Add(new TextBlock
+            {
+                Text = frame.Name,
+                Foreground = Brushes.White,
+                FontWeight = FontWeight.SemiBold,
+                FontSize = 14,
+                TextWrapping = TextWrapping.Wrap,
+            });
+            info.Children.Add(new TextBlock
+            {
+                Text = isActive
+                    ? "● " + L.T("Admin.FrameActive")
+                    : L.F("Admin.FrameZonesCount", frame.Slots.Count),
+                Foreground = isActive
+                    ? new SolidColorBrush(Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66))
+                    : new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)),
+                FontSize = 11,
+            });
+            Grid.SetColumn(info, 1);
+            grid.Children.Add(info);
+
+            var buttons = new StackPanel
+            {
+                Orientation = global::Avalonia.Layout.Orientation.Horizontal,
+                VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center,
+                Spacing = 6,
+            };
+
+            Button MakeButton(string content, Action handler)
+            {
+                var button = new Button
+                {
+                    Content = content,
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(10, 6),
+                    FontSize = 12,
+                    Tag = frame.Id,
+                };
+                button.Click += (_, _) => handler();
+                return button;
+            }
+
+            buttons.Children.Add(MakeButton(L.T("Admin.FrameUse"), () =>
+            {
+                SelectFrame(frame.Id);
+                ShowPngStatus(L.T("Admin.FrameLoaded"));
+            }));
+            buttons.Children.Add(MakeButton(L.T("Admin.FrameVisualize"), () => OpenFrameEditor(frame.Id)));
+            buttons.Children.Add(MakeButton(L.T("Admin.FrameDelete"), () =>
+            {
+                _frameStore.Delete(frame.Id);
+                if (string.Equals(frame.Id, _selectedFrameId, StringComparison.OrdinalIgnoreCase))
+                    SelectFrame(null);
+                else
+                    PopulateFramesList();
+                ShowPngStatus(L.T("Admin.FrameDeleted"));
+            }));
+
+            Grid.SetColumn(buttons, 2);
+            grid.Children.Add(buttons);
+
+            row.Child = grid;
+            FramesListPanel.Children.Add(row);
+        }
+    }
+
+    private void SelectFrame(string? frameId)
+    {
+        _selectedFrameId = frameId;
+        var copy = _settingsService.Current.Clone();
+        copy.SelectedFrameId = frameId;
+        _settingsService.Update(copy, notify: false);
+        PopulateFramesList();
+    }
+
+    private async void OnLoadOverlayPngClick(object? sender, RoutedEventArgs e)
+    {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null) return;
         try
@@ -789,17 +957,20 @@ public partial class AdminDashboardDialog : UserControl
             if (files.Count == 0)
                 return;
 
-            var imported = _templateStore.ImportPng(files[0].Path.LocalPath);
-            if (asOverlay)
-                _templateStore.SetOverlayPng(templateId, imported);
-            else
-                _templateStore.SetBackgroundPng(templateId, imported);
-            ShowPngStatus(L.T("Admin.PngLoaded"));
+            var frame = _frameStore.ImportPng(files[0].Path.LocalPath);
+            SelectFrame(frame.Id);
+            ShowPngStatus(L.T("Admin.FrameLoaded"));
         }
         catch (Exception ex)
         {
-            ShowPngStatus(L.F("Admin.PngFailed", ex.Message));
+            ShowPngStatus(L.F("Admin.FrameFailed", ex.Message));
         }
+    }
+
+    private void OnClearOverlayPngClick(object? sender, RoutedEventArgs e)
+    {
+        SelectFrame(null);
+        ShowPngStatus(L.T("Admin.FrameRemoved"));
     }
 
     private void ShowPngStatus(string text)
@@ -808,25 +979,269 @@ public partial class AdminDashboardDialog : UserControl
         PngStatusText.IsVisible = true;
     }
 
-    private async void OnLoadOverlayPngClick(object? sender, RoutedEventArgs e) => await PickAndApplyPngAsync(asOverlay: true);
-    private async void OnLoadBackgroundPngClick(object? sender, RoutedEventArgs e) => await PickAndApplyPngAsync(asOverlay: false);
-
-    private void OnClearOverlayPngClick(object? sender, RoutedEventArgs e)
+    private void OpenFrameEditor(string frameId)
     {
-        if (SelectedTemplateId() is { } id)
+        var frame = _frameStore.GetById(frameId);
+        if (frame is null)
+            return;
+
+        _editingFrame = frame.Clone();
+        if (_editingFrame.Slots.Count == 0)
         {
-            _templateStore.SetOverlayPng(id, null);
-            ShowPngStatus(L.T("Admin.PngLoaded"));
+            _editingFrame.Slots.Add(new TemplateSlot
+            {
+                Index = 0,
+                X = 0,
+                Y = 0,
+                Width = _editingFrame.Width,
+                Height = _editingFrame.Height,
+            });
+        }
+
+        try { _framePreviewBitmap?.Dispose(); } catch { }
+        _framePreviewBitmap = null;
+        if (!string.IsNullOrWhiteSpace(frame.ImagePath) && File.Exists(frame.ImagePath))
+        {
+            try { _framePreviewBitmap = new Bitmap(frame.ImagePath); } catch { }
+        }
+
+        FrameEditorNameText.Text = frame.Name;
+        FrameEditorStatusText.Text = string.Empty;
+        RebuildFrameEditorPreview(0);
+        FrameEditorOverlay.IsVisible = true;
+    }
+
+    private void RebuildFrameEditorPreview(int selectedSlotIndex)
+    {
+        if (_editingFrame is null)
+            return;
+
+        if (_editingFrame.Slots.Count == 0)
+        {
+            _editingFrame.Slots.Add(new TemplateSlot
+            {
+                Index = 0, X = 0, Y = 0,
+                Width = _editingFrame.Width,
+                Height = _editingFrame.Height,
+            });
+        }
+
+        _editingSlotIndex = Math.Clamp(selectedSlotIndex, 0, _editingFrame.Slots.Count - 1);
+        _updatingFrameEditor = true;
+
+        FramePreviewCanvas.Children.Clear();
+        _frameSlotBorders.Clear();
+
+        var maxPreviewWidth = 600.0;
+        var maxPreviewHeight = 300.0;
+        _framePreviewScale = Math.Min(
+            maxPreviewWidth / Math.Max(1, _editingFrame.Width),
+            maxPreviewHeight / Math.Max(1, _editingFrame.Height));
+        _framePreviewScale = Math.Max(0.01, _framePreviewScale);
+        var previewWidth = _editingFrame.Width * _framePreviewScale;
+        var previewHeight = _editingFrame.Height * _framePreviewScale;
+        FramePreviewCanvas.Width = previewWidth;
+        FramePreviewCanvas.Height = previewHeight;
+
+        foreach (var _ in _editingFrame.Slots)
+        {
+            var border = new Border { CornerRadius = new CornerRadius(2) };
+            _frameSlotBorders.Add(border);
+            FramePreviewCanvas.Children.Add(border);
+        }
+
+        if (_framePreviewBitmap is not null)
+        {
+            var image = new Image
+            {
+                Source = _framePreviewBitmap,
+                Stretch = Stretch.Fill,
+                Width = previewWidth,
+                Height = previewHeight,
+            };
+            Canvas.SetLeft(image, 0);
+            Canvas.SetTop(image, 0);
+            FramePreviewCanvas.Children.Add(image);
+        }
+
+        FrameSlotComboBox.ItemsSource = _editingFrame.Slots.Select((_, i) => L.F("Admin.FrameSlotOption", i + 1)).ToList();
+        FrameSlotComboBox.SelectedIndex = _editingSlotIndex;
+        FrameDeleteZoneButton.IsEnabled = _editingFrame.Slots.Count > 1;
+        LoadSlidersFromSelectedSlot();
+        _updatingFrameEditor = false;
+        UpdateFramePreview();
+    }
+
+    private void OnAddFrameSlotClick(object? sender, RoutedEventArgs e)
+    {
+        if (_editingFrame is null)
+            return;
+
+        var width = Math.Max(1f, _editingFrame.Width * 0.5f);
+        var height = Math.Max(1f, _editingFrame.Height * 0.5f);
+        var offset = (_editingFrame.Slots.Count % 5) * 20f;
+        var x = Math.Clamp((_editingFrame.Width - width) / 2f + offset, 0, Math.Max(0, _editingFrame.Width - width));
+        var y = Math.Clamp((_editingFrame.Height - height) / 2f + offset, 0, Math.Max(0, _editingFrame.Height - height));
+        _editingFrame.Slots.Add(new TemplateSlot
+        {
+            Index = _editingFrame.Slots.Count,
+            X = x,
+            Y = y,
+            Width = width,
+            Height = height,
+        });
+        RebuildFrameEditorPreview(_editingFrame.Slots.Count - 1);
+    }
+
+    private void OnDeleteFrameSlotClick(object? sender, RoutedEventArgs e)
+    {
+        if (_editingFrame is null || _editingFrame.Slots.Count <= 1)
+            return;
+
+        var index = Math.Clamp(_editingSlotIndex, 0, _editingFrame.Slots.Count - 1);
+        _editingFrame.Slots.RemoveAt(index);
+        for (var i = 0; i < _editingFrame.Slots.Count; i++)
+            _editingFrame.Slots[i].Index = i;
+        RebuildFrameEditorPreview(Math.Min(index, _editingFrame.Slots.Count - 1));
+    }
+
+    private void OnRedetectFrameSlotsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_editingFrame is null)
+            return;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_editingFrame.ImagePath) || !File.Exists(_editingFrame.ImagePath))
+                return;
+            using var bitmap = SKBitmap.Decode(_editingFrame.ImagePath);
+            if (bitmap is null)
+                return;
+            _editingFrame.Slots = FrameStore.DetectPhotoSlots(bitmap);
+            RebuildFrameEditorPreview(0);
+        }
+        catch
+        {
+            // Keep the current zones if the PNG cannot be read again
         }
     }
 
-    private void OnClearBackgroundPngClick(object? sender, RoutedEventArgs e)
+    private void LoadSlidersFromSelectedSlot()
     {
-        if (SelectedTemplateId() is { } id)
+        if (_editingFrame is null || _editingSlotIndex < 0 || _editingSlotIndex >= _editingFrame.Slots.Count)
+            return;
+
+        var slot = _editingFrame.Slots[_editingSlotIndex];
+        _updatingFrameEditor = true;
+        ConfigureSlider(FrameXSlider, 0, _editingFrame.Width, slot.X);
+        ConfigureSlider(FrameYSlider, 0, _editingFrame.Height, slot.Y);
+        ConfigureSlider(FrameWidthSlider, 1, _editingFrame.Width, slot.Width);
+        ConfigureSlider(FrameHeightSlider, 1, _editingFrame.Height, slot.Height);
+        FrameXValueText.Text = ((int)Math.Round(slot.X)).ToString();
+        FrameYValueText.Text = ((int)Math.Round(slot.Y)).ToString();
+        FrameWidthValueText.Text = ((int)Math.Round(slot.Width)).ToString();
+        FrameHeightValueText.Text = ((int)Math.Round(slot.Height)).ToString();
+        _updatingFrameEditor = false;
+    }
+
+    private static void ConfigureSlider(Slider slider, double minimum, double maximum, float value)
+    {
+        slider.Minimum = minimum;
+        slider.Maximum = Math.Max(minimum + 1, maximum);
+        slider.Value = Math.Clamp(value, (float)slider.Minimum, (float)slider.Maximum);
+    }
+
+    private void UpdateFramePreview()
+    {
+        if (_editingFrame is null)
+            return;
+
+        for (var i = 0; i < _editingFrame.Slots.Count && i < _frameSlotBorders.Count; i++)
         {
-            _templateStore.SetBackgroundPng(id, null);
-            ShowPngStatus(L.T("Admin.PngLoaded"));
+            var slot = _editingFrame.Slots[i];
+            var border = _frameSlotBorders[i];
+            var selected = i == _editingSlotIndex;
+            border.Background = new SolidColorBrush(selected
+                ? Color.FromArgb(0xFF, 0xFF, 0x2A, 0x2A)
+                : Color.FromArgb(0xCC, 0xD0, 0x20, 0x20));
+            border.BorderBrush = selected ? Brushes.White : null;
+            border.BorderThickness = selected ? new Thickness(2) : new Thickness(0);
+            Canvas.SetLeft(border, slot.X * _framePreviewScale);
+            Canvas.SetTop(border, slot.Y * _framePreviewScale);
+            border.Width = Math.Max(1, slot.Width * _framePreviewScale);
+            border.Height = Math.Max(1, slot.Height * _framePreviewScale);
         }
+    }
+
+    private void OnFrameSlotSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_editingFrame is null || FrameSlotComboBox.SelectedIndex < 0 || FrameSlotComboBox.SelectedIndex >= _editingFrame.Slots.Count)
+            return;
+        if (_editingSlotIndex == FrameSlotComboBox.SelectedIndex && _updatingFrameEditor)
+            return;
+        _editingSlotIndex = FrameSlotComboBox.SelectedIndex;
+        if (_updatingFrameEditor)
+            return;
+        LoadSlidersFromSelectedSlot();
+        UpdateFramePreview();
+    }
+
+    private void OnFrameSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_updatingFrameEditor || _editingFrame is null || _editingSlotIndex < 0 || _editingSlotIndex >= _editingFrame.Slots.Count)
+            return;
+
+        var slot = _editingFrame.Slots[_editingSlotIndex];
+        slot.X = Math.Clamp((float)Math.Round(FrameXSlider.Value), 0, _editingFrame.Width);
+        slot.Y = Math.Clamp((float)Math.Round(FrameYSlider.Value), 0, _editingFrame.Height);
+        slot.Width = Math.Clamp((float)Math.Round(FrameWidthSlider.Value), 1, _editingFrame.Width);
+        slot.Height = Math.Clamp((float)Math.Round(FrameHeightSlider.Value), 1, _editingFrame.Height);
+
+        FrameXValueText.Text = ((int)slot.X).ToString();
+        FrameYValueText.Text = ((int)slot.Y).ToString();
+        FrameWidthValueText.Text = ((int)slot.Width).ToString();
+        FrameHeightValueText.Text = ((int)slot.Height).ToString();
+        UpdateFramePreview();
+    }
+
+    private void OnSaveFrameEditorClick(object? sender, RoutedEventArgs e)
+    {
+        if (_editingFrame is null)
+            return;
+        var original = _frameStore.GetById(_editingFrame.Id);
+        if (original is not null)
+        {
+            original.Slots = _editingFrame.Slots.Select((slot, index) => new TemplateSlot
+            {
+                Index = index,
+                X = slot.X,
+                Y = slot.Y,
+                Width = slot.Width,
+                Height = slot.Height,
+                CornerRadius = slot.CornerRadius,
+                RotationDegrees = slot.RotationDegrees,
+                BorderWidth = slot.BorderWidth,
+                BorderColorHex = slot.BorderColorHex,
+            }).ToList();
+            _frameStore.Save(original);
+        }
+
+        CloseFrameEditor();
+        PopulateFramesList();
+        ShowPngStatus(L.T("Admin.FrameSaved"));
+    }
+
+    private void OnCloseFrameEditorClick(object? sender, RoutedEventArgs e) => CloseFrameEditor();
+
+    private void CloseFrameEditor()
+    {
+        FrameEditorOverlay.IsVisible = false;
+        FramePreviewCanvas.Children.Clear();
+        _frameSlotBorders.Clear();
+        try { _framePreviewBitmap?.Dispose(); } catch { }
+        _framePreviewBitmap = null;
+        _editingFrame = null;
+        _updatingFrameEditor = false;
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e)

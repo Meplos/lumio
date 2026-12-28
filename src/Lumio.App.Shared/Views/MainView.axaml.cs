@@ -30,6 +30,8 @@ public partial class MainView : UserControl
     private readonly EventStorage _storage;
     private readonly CameraManager _cameraManager;
     private readonly TemplateStore _templateStore;
+    private readonly FrameStore _frameStore;
+    private string? _lastRandomFrameId;
     private readonly SelphyPrintService _printService;
     private readonly PrintQuotaService _printQuota;
     private readonly CollageRenderer _renderer = new();
@@ -78,6 +80,7 @@ public partial class MainView : UserControl
         _storage = new EventStorage(_settingsService, timeProvider);
         _cameraManager = new CameraManager();
         _templateStore = new TemplateStore();
+        _frameStore = new FrameStore();
         _printService = new SelphyPrintService();
         _printQuota = new PrintQuotaService();
         _adminTapPolicy = new AdminTapPolicy(_startedAt);
@@ -213,7 +216,9 @@ public partial class MainView : UserControl
 
         // Size-dependent limits
         StartSubtitleText.MaxWidth = Math.Max(200, width - 48);
-        EventTitleText.MaxWidth = Math.Max(120, width - 140);
+        EventTitleBorder.MaxWidth = Math.Max(160, width - 48);
+        EventTitleText.MaxWidth = Math.Max(120, width - 180);
+        EventTitleText.FontSize = portrait ? 34 : 48;
         CameraStatusText.MaxWidth = Math.Max(100, width - 230);
         var previewWidth = Math.Min(480, width - 48);
         SeriesPreviewBorder.Width = previewWidth;
@@ -239,13 +244,17 @@ public partial class MainView : UserControl
             PlaceInGrid(modeButtons[i], row: i / columns, column: i % columns);
             modeButtons[i].HorizontalAlignment = portrait ? global::Avalonia.Layout.HorizontalAlignment.Stretch : global::Avalonia.Layout.HorizontalAlignment.Left;
             modeButtons[i].HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Center;
+            modeButtons[i].FontSize = portrait ? 20 : 24;
+            modeButtons[i].Padding = portrait ? new Thickness(18, 14) : new Thickness(32, 18);
         }
 
-        // Start button
-        StartCaptureButton.Height = portrait ? 64 : 72;
-        StartCaptureButton.Padding = portrait ? new Thickness(32, 0) : new Thickness(48, 0);
-        StartButtonLabel.FontSize = portrait ? 20 : 24;
-        StopRecordingLabel.FontSize = portrait ? 17 : 20;
+        // Start button: imposing and comfortable to tap on touchscreens
+        StartCaptureButton.Height = portrait ? 96 : 116;
+        StartCaptureButton.MinWidth = portrait ? 280 : 520;
+        StartCaptureButton.CornerRadius = new CornerRadius(portrait ? 48 : 58);
+        StartCaptureButton.Padding = portrait ? new Thickness(40, 0) : new Thickness(80, 0);
+        StartButtonLabel.FontSize = portrait ? 30 : 42;
+        StopRecordingLabel.FontSize = portrait ? 20 : 26;
 
         // Review bar: one row in landscape; status on top and both buttons side by side below in portrait
         ReviewActionsGrid.ColumnDefinitions.Clear();
@@ -987,6 +996,17 @@ public partial class MainView : UserControl
         ShowReview(capturedPhotos[0]);
     }
 
+    /// <summary>Returns the frame for the next photo: random among saved frames or the admin's fixed choice.</summary>
+    private BoothFrame? ResolveFrameForPhoto(BoothSettings settings)
+    {
+        if (!settings.RandomFrameEnabled)
+            return _frameStore.GetById(settings.SelectedFrameId);
+
+        var frame = _frameStore.GetRandomFrame(_lastRandomFrameId);
+        _lastRandomFrameId = frame?.Id;
+        return frame;
+    }
+
     private async Task RunPhotoWorkflowAsync()
     {
         var totalShots = _activeTemplate.RequiredPhotosCount;
@@ -1051,7 +1071,8 @@ public partial class MainView : UserControl
             embedLogo: settings.EmbedLogoOnPhotos,
             logoPosition: settings.LogoPosition,
             embedEventText: settings.EmbedEventTextOnPhotos,
-            renderScale: 2.0f));
+            renderScale: 2.0f,
+            frame: ResolveFrameForPhoto(settings)));
 
         if (settings.BeautyFilterStrength > 0)
         {
@@ -1450,14 +1471,15 @@ public partial class MainView : UserControl
         void StyleModeButton(Button button, bool selected)
         {
             button.BorderBrush = selected
-                ? (IBrush)this.FindResource("AccentBrush")!
-                : (IBrush)this.FindResource("BorderBrush")!;
+                ? (IBrush)this.FindResource("AccentOrangeBrush")!
+                : (IBrush)this.FindResource("GlassBorderBrush")!;
             button.Foreground = selected
                 ? (IBrush)this.FindResource("AccentOrangeBrush")!
-                : (IBrush)this.FindResource("TextSecondaryBrush")!;
+                : (IBrush)this.FindResource("TextPrimaryBrush")!;
             button.Background = selected
-                ? new SolidColorBrush(Color.FromArgb(0x22, 0xC2, 0xA5, 0x66))
+                ? new SolidColorBrush(Color.FromArgb(0x38, 0xF5, 0xC5, 0x42))
                 : Brushes.Transparent;
+            button.FontWeight = selected ? FontWeight.Bold : FontWeight.SemiBold;
         }
         StyleModeButton(ModeSingleButton, _activeMode == BoothMode.SinglePhoto);
         StyleModeButton(ModeQuadButton, _activeMode == BoothMode.CollageQuad);
@@ -1711,7 +1733,7 @@ public partial class MainView : UserControl
         if (isAuthenticated)
         {
             var dashTcs = new TaskCompletionSource<bool>();
-            var dashboard = new AdminDashboardDialog(_settingsService, _storage, _printService, _templateStore, _printQuota);
+            var dashboard = new AdminDashboardDialog(_settingsService, _storage, _printService, _templateStore, _printQuota, _frameStore);
 
             dashboard.AboutRequested += () =>
             {

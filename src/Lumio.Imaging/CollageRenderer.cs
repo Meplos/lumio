@@ -38,7 +38,8 @@ public sealed class CollageRenderer
         bool embedLogo = true,
         string logoPosition = "BottomRight",
         bool embedEventText = true,
-        float renderScale = 1.0f)
+        float renderScale = 1.0f,
+        BoothFrame? frame = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(photoJpegs);
@@ -56,27 +57,33 @@ public sealed class CollageRenderer
             canvas.Scale(scale, scale);
         }
 
-        // 1. Draw Background
-        if (!string.IsNullOrWhiteSpace(template.BackgroundImagePath) && File.Exists(template.BackgroundImagePath))
+        // 1. Draw Background Color
+        var bgColor = SKColor.TryParse(template.BackgroundColorHex, out var parsedBg) ? parsedBg : SKColors.White;
+        canvas.Clear(bgColor);
+
+        // A transparent PNG frame defines its own photo zones. Map them uniformly onto the template canvas
+        // so neither the frame nor the photos are stretched or distorted.
+        var frameScale = 1f;
+        var frameOffsetX = 0f;
+        var frameOffsetY = 0f;
+        IReadOnlyList<TemplateSlot> photoSlots = template.Slots;
+        if (frame is not null && frame.Width > 0 && frame.Height > 0)
         {
-            using var bgBitmap = SKBitmap.Decode(template.BackgroundImagePath);
-            if (bgBitmap != null)
-            {
-                var destRect = new SKRect(0, 0, template.Width, template.Height);
-                canvas.DrawBitmap(bgBitmap, destRect, new SKSamplingOptions(SKFilterMode.Linear), null);
-            }
-        }
-        else
-        {
-            var bgColor = SKColor.TryParse(template.BackgroundColorHex, out var parsedBg) ? parsedBg : SKColors.White;
-            canvas.Clear(bgColor);
+            frameScale = Math.Min(template.Width / (float)frame.Width, template.Height / (float)frame.Height);
+            var drawnWidth = frame.Width * frameScale;
+            var drawnHeight = frame.Height * frameScale;
+            frameOffsetX = (template.Width - drawnWidth) / 2f;
+            frameOffsetY = (template.Height - drawnHeight) / 2f;
+
+            if (frame.Slots.Count > 0)
+                photoSlots = frame.Slots.Select(slot => TransformSlot(slot, frameScale, frameOffsetX, frameOffsetY)).ToList();
         }
 
-        // 2. Draw Photos in Slots
-        var slotCount = template.Slots.Count;
+        // 2. Draw Photos in Slots (behind the frame PNG, visible through its transparent cut-outs)
+        var slotCount = photoSlots.Count;
         for (var i = 0; i < slotCount; i++)
         {
-            var slot = template.Slots[i];
+            var slot = photoSlots[i];
             var photoIndex = slot.Index >= 0 ? slot.Index : i;
             var photoData = photoIndex < photoJpegs.Count ? photoJpegs[photoIndex] : (photoJpegs.Count > 0 ? photoJpegs[0] : null);
             if (photoData is null) continue;
@@ -105,14 +112,18 @@ public sealed class CollageRenderer
             canvas.DrawLine(cutX, 0, cutX, template.Height, cutPaint);
         }
 
-        // 3. Draw Overlay Image (PNG with transparency)
-        if (!string.IsNullOrWhiteSpace(template.OverlayImagePath) && File.Exists(template.OverlayImagePath))
+        // 3. Draw the transparent PNG frame on top of the photos
+        if (frame is not null && !string.IsNullOrWhiteSpace(frame.ImagePath) && File.Exists(frame.ImagePath))
         {
-            using var overlayBitmap = SKBitmap.Decode(template.OverlayImagePath);
-            if (overlayBitmap != null)
+            using var frameBitmap = SKBitmap.Decode(frame.ImagePath);
+            if (frameBitmap != null)
             {
-                var destRect = new SKRect(0, 0, template.Width, template.Height);
-                canvas.DrawBitmap(overlayBitmap, destRect, new SKSamplingOptions(SKFilterMode.Linear), null);
+                var destRect = new SKRect(
+                    frameOffsetX,
+                    frameOffsetY,
+                    frameOffsetX + frame.Width * frameScale,
+                    frameOffsetY + frame.Height * frameScale);
+                canvas.DrawBitmap(frameBitmap, destRect, new SKSamplingOptions(SKFilterMode.Linear), null);
             }
         }
 
@@ -190,6 +201,22 @@ public sealed class CollageRenderer
         using var image = surface.Snapshot();
         using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, jpegQuality);
         return encoded.ToArray();
+    }
+
+    private static TemplateSlot TransformSlot(TemplateSlot slot, float scale, float offsetX, float offsetY)
+    {
+        return new TemplateSlot
+        {
+            Index = slot.Index,
+            X = offsetX + slot.X * scale,
+            Y = offsetY + slot.Y * scale,
+            Width = slot.Width * scale,
+            Height = slot.Height * scale,
+            CornerRadius = slot.CornerRadius * scale,
+            RotationDegrees = slot.RotationDegrees,
+            BorderWidth = slot.BorderWidth * scale,
+            BorderColorHex = slot.BorderColorHex,
+        };
     }
 
     private static void DrawPhotoInSlot(SKCanvas canvas, SKBitmap photo, TemplateSlot slot)

@@ -11,10 +11,10 @@ public static class PartyScene
 {
     private static readonly SKColor[] HaloColors =
     [
-        new(212, 175, 55),  // classic gold
-        new(255, 215, 120), // warm light gold
-        new(245, 228, 170), // champagne
-        new(190, 148, 52),  // deep gold
+        new(245, 197, 66),  // luminous gold
+        new(255, 224, 128), // warm light gold
+        new(255, 233, 170), // champagne
+        new(201, 146, 26),  // deep gold
         new(255, 240, 205), // soft white gold
     ];
 
@@ -81,9 +81,9 @@ public static class PartyScene
 
         // Large discreet golden glows, slowly breathing when animated
         var breathe = 1f + 0.07f * MathF.Sin(t * 0.55f);
-        DrawGlow(canvas, paint, width * 0.5f, height * 0.36f, size * 0.52f * breathe, new SKColor(212, 175, 55, 42));
-        DrawGlow(canvas, paint, width * 0.1f, height * 0.86f, size * 0.42f, new SKColor(190, 148, 52, 32));
-        DrawGlow(canvas, paint, width * 0.92f, height * 0.72f, size * 0.38f, new SKColor(255, 215, 120, 26));
+        DrawGlow(canvas, paint, width * 0.5f, height * 0.36f, size * 0.52f * breathe, new SKColor(245, 197, 66, 58));
+        DrawGlow(canvas, paint, width * 0.1f, height * 0.86f, size * 0.42f, new SKColor(201, 146, 26, 42));
+        DrawGlow(canvas, paint, width * 0.92f, height * 0.72f, size * 0.38f, new SKColor(255, 224, 128, 38));
     }
 
     private static void DrawGlow(SKCanvas canvas, SKPaint paint, float x, float y, float radius, SKColor color)

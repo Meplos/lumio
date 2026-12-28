@@ -4,8 +4,6 @@
   "Width": 1200,
   "Height": 1800,
   "BackgroundColorHex": "#FFFFFF",
-  "BackgroundImagePath": null,
-  "OverlayImagePath": null,
   "Slots": [
     {
       "Index": 0,

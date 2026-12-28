@@ -38,12 +38,6 @@ public sealed class BoothTemplate
 
     public string BackgroundColorHex { get; set; } = "#0D0D14";
 
-    /// <summary>Optional background image file (PNG/JPG)</summary>
-    public string? BackgroundImagePath { get; set; }
-
-    /// <summary>Optional PNG overlay with transparent cutouts and graphics</summary>
-    public string? OverlayImagePath { get; set; }
-
     public List<TemplateSlot> Slots { get; set; } = [];
 
     public List<TemplateText> Texts { get; set; } = [];

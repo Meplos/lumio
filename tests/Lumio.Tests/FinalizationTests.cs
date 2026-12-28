@@ -2,6 +2,7 @@ using Lumio.Core.Session;
 using Lumio.Core.Settings;
 using Lumio.Core.Storage;
 using Lumio.Imaging;
+using SkiaSharp;
 using Xunit;
 
 namespace Lumio.Tests;
@@ -166,26 +167,38 @@ public class PngTemplateImportTests : IDisposable
             Directory.Delete(_dir, recursive: true);
     }
 
-    [Fact]
-    public void ImportPng_CopiesIntoAssetsAndCanBeAppliedToTemplate()
+    private string CreateValidPng(string name, int width = 64, int height = 48)
     {
-        var source = Path.Combine(_dir, "my frame.png");
         Directory.CreateDirectory(_dir);
-        File.WriteAllBytes(source, [0x89, 0x50, 0x4E, 0x47]);
+        var path = Path.Combine(_dir, name);
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var bitmap = new SKBitmap(info);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.DodgerBlue);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(path, data.ToArray());
+        return path;
+    }
 
-        var store = new TemplateStore(Path.Combine(_dir, "templates"));
-        var imported = store.ImportPng(source);
+    [Fact]
+    public void ImportPng_CopiesIntoAssetsAndSavesFrameWithSettings()
+    {
+        var source = CreateValidPng("my frame.png");
+        var store = new FrameStore(Path.Combine(_dir, "frames"));
 
-        Assert.True(File.Exists(imported));
-        Assert.StartsWith(store.AssetsDirectory, imported);
-        Assert.Equal(".png", Path.GetExtension(imported), ignoreCase: true);
+        var frame = store.ImportPng(source);
 
-        store.SetOverlayPng("single-10x15", imported);
-        var template = store.GetById("single-10x15");
-        Assert.Equal(imported, template?.OverlayImagePath);
+        Assert.True(File.Exists(frame.ImagePath));
+        Assert.StartsWith(store.AssetsDirectory, frame.ImagePath);
+        Assert.Equal(".png", Path.GetExtension(frame.ImagePath), ignoreCase: true);
+        Assert.Equal(64, frame.Width);
+        Assert.Equal(48, frame.Height);
 
-        store.SetOverlayPng("single-10x15", null);
-        Assert.Null(store.GetById("single-10x15")?.OverlayImagePath);
+        var reloaded = store.GetById(frame.Id);
+        Assert.NotNull(reloaded);
+        Assert.Equal(frame.ImagePath, reloaded.ImagePath);
+        Assert.NotEmpty(reloaded.Slots);
     }
 
     [Fact]
@@ -194,7 +207,7 @@ public class PngTemplateImportTests : IDisposable
         Directory.CreateDirectory(_dir);
         var source = Path.Combine(_dir, "frame.jpg");
         File.WriteAllBytes(source, [1, 2, 3]);
-        var store = new TemplateStore(Path.Combine(_dir, "templates"));
+        var store = new FrameStore(Path.Combine(_dir, "frames"));
 
         Assert.Throws<InvalidDataException>(() => store.ImportPng(source));
     }

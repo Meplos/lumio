@@ -106,6 +106,13 @@ public sealed class BoothSettings
 
     public string EffectiveDeletePin => string.IsNullOrEmpty(DeletePin) ? AdminPin : DeletePin;
     public string SelectedTemplateId { get; set; } = "single-10x15";
+
+    /// <summary>Id of the transparent PNG frame to place on top of photos; null = photo without frame.</summary>
+    public string? SelectedFrameId { get; set; }
+
+    /// <summary>Pick a random saved PNG frame for every photo instead of always using <see cref="SelectedFrameId"/>.</summary>
+    public bool RandomFrameEnabled { get; set; } = true;
+
     public bool AutoPrint { get; set; } = false;
 
     /// <summary>Guests can pick a color look (Sonnig, Glam S/W, ...) for their photo in the review screen.</summary>

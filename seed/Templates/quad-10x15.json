@@ -4,8 +4,6 @@
   "Width": 1800,
   "Height": 1200,
   "BackgroundColorHex": "#0F0F1A",
-  "BackgroundImagePath": null,
-  "OverlayImagePath": null,
   "Slots": [
     {
       "Index": 0,
@@ -54,7 +52,7 @@
   ],
   "Texts": [
     {
-      "Text": "\u2726 {EventName} \u2726",
+      "Text": "✦ {EventName} ✦",
       "X": 900,
       "Y": 1140,
       "FontSize": 32,

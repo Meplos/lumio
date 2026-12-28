@@ -9,19 +9,19 @@
     <!-- ==== Primary Large Touch Button ==== -->
     <Style x:Key="TouchActionButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="#0B0A08" />
         <Setter Property="Background" Value="{StaticResource AccentGradientBrush}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="32,14" />
+        <Setter Property="Padding" Value="36,16" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="border"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="28"
+                            CornerRadius="36"
                             Padding="{TemplateBinding Padding}"
                             SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -42,13 +42,13 @@
     <!-- ==== Secondary Glass Button ==== -->
     <Style x:Key="TouchGlassButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="19" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="#0D0D0C" />
+        <Setter Property="Background" Value="#080806" />
         <Setter Property="BorderBrush" Value="{StaticResource GlassBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="20,12" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Padding" Value="22,14" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -110,10 +110,10 @@
 
     <!-- ==== PIN Pad Digit Button ==== -->
     <Style x:Key="PinPadButton" TargetType="Button">
-        <Setter Property="Width" Value="72" />
-        <Setter Property="Height" Value="72" />
+        <Setter Property="Width" Value="76" />
+        <Setter Property="Height" Value="76" />
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontSize" Value="32" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
@@ -149,7 +149,7 @@
     <!-- ==== Touch TextBox ==== -->
     <Style x:Key="TouchTextBox" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontSize" Value="19" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
@@ -179,7 +179,7 @@
     <!-- ==== ComboBoxItem Style (Dark theme, ultra readable, high contrast) ==== -->
     <Style TargetType="ComboBoxItem">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="18" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
         <Setter Property="Padding" Value="16,12" />
@@ -247,7 +247,7 @@
     <!-- ==== Touch ComboBox ==== -->
     <Style x:Key="TouchComboBox" TargetType="ComboBox">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontSize" Value="19" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
@@ -318,7 +318,7 @@
     <!-- ==== Touch TabItem Style ==== -->
     <Style x:Key="TouchTabItem" TargetType="TabItem">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
         <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
@@ -392,7 +392,7 @@
     <!-- ==== Touch Keyboard Key Button ==== -->
     <Style x:Key="TouchKeyButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontSize" Value="19" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />

@@ -28,6 +28,8 @@ public partial class MainWindow : Window
     private readonly CameraManager _cameraManager;
     private readonly PhotoCaptureWorkflow _workflow;
     private readonly TemplateStore _templateStore;
+    private readonly FrameStore _frameStore;
+    private string? _lastRandomFrameId;
     private readonly SelphyPrintService _printService;
     private readonly PrintQuotaService _printQuota;
 
@@ -86,6 +88,7 @@ public partial class MainWindow : Window
         _cameraManager = cameraManager;
         _workflow = workflow;
         _templateStore = templateStore ?? new TemplateStore();
+        _frameStore = new FrameStore();
         _printService = printService ?? new SelphyPrintService();
         _printQuota = new PrintQuotaService();
         _adminTapPolicy = new AdminTapPolicy(_startedAt);
@@ -441,15 +444,25 @@ public partial class MainWindow : Window
             else if (settings.EnableVideoMessages) { _activeMode = BoothMode.VideoMessage; }
         }
 
-        var accentBrush = (Brush)FindResource("AccentBrush");
+        var accentBrush = (Brush)FindResource("AccentOrangeBrush");
         var glassBorderBrush = (Brush)FindResource("GlassBorderBrush");
+        var primaryText = (Brush)FindResource("TextPrimaryBrush");
+        var selectedBackground = new SolidColorBrush(Color.FromArgb(0x38, 0xF5, 0xC5, 0x42));
 
-        ModeSingleButton.BorderBrush = _activeMode == BoothMode.SinglePhoto ? accentBrush : glassBorderBrush;
-        ModeQuadButton.BorderBrush = _activeMode == BoothMode.CollageQuad ? accentBrush : glassBorderBrush;
-        ModeStripButton.BorderBrush = _activeMode == BoothMode.CollageStrip ? accentBrush : glassBorderBrush;
-        ModeGifButton.BorderBrush = _activeMode == BoothMode.Gif ? accentBrush : glassBorderBrush;
-        ModeBoomerangButton.BorderBrush = _activeMode == BoothMode.Boomerang ? accentBrush : glassBorderBrush;
-        ModeVideoButton.BorderBrush = _activeMode == BoothMode.VideoMessage ? accentBrush : glassBorderBrush;
+        void StyleModeButton(Button button, bool selected)
+        {
+            button.BorderBrush = selected ? accentBrush : glassBorderBrush;
+            button.Foreground = selected ? accentBrush : primaryText;
+            button.Background = selected ? selectedBackground : Brushes.Transparent;
+            button.FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold;
+        }
+
+        StyleModeButton(ModeSingleButton, _activeMode == BoothMode.SinglePhoto);
+        StyleModeButton(ModeQuadButton, _activeMode == BoothMode.CollageQuad);
+        StyleModeButton(ModeStripButton, _activeMode == BoothMode.CollageStrip);
+        StyleModeButton(ModeGifButton, _activeMode == BoothMode.Gif);
+        StyleModeButton(ModeBoomerangButton, _activeMode == BoothMode.Boomerang);
+        StyleModeButton(ModeVideoButton, _activeMode == BoothMode.VideoMessage);
 
         switch (_activeMode)
         {
@@ -733,6 +746,17 @@ public partial class MainWindow : Window
         ShowReview(path, capturedPhotos[0], isGif: true, isBoomerang: false);
     }
 
+    /// <summary>Returns the frame for the next photo: random among saved frames or the admin's fixed choice.</summary>
+    private BoothFrame? ResolveFrameForPhoto(BoothSettings settings)
+    {
+        if (!settings.RandomFrameEnabled)
+            return _frameStore.GetById(settings.SelectedFrameId);
+
+        var frame = _frameStore.GetRandomFrame(_lastRandomFrameId);
+        _lastRandomFrameId = frame?.Id;
+        return frame;
+    }
+
     private async Task RunPhotoWorkflowAsync()
     {
         var totalShots = _activeTemplate.RequiredPhotosCount;
@@ -827,7 +851,8 @@ public partial class MainWindow : Window
             embedLogo: settings.EmbedLogoOnPhotos,
             logoPosition: settings.LogoPosition,
             embedEventText: settings.EmbedEventTextOnPhotos,
-            renderScale: 2.0f));
+            renderScale: 2.0f,
+            frame: ResolveFrameForPhoto(settings)));
 
         if (settings.BeautyFilterStrength > 0)
         {
@@ -1730,7 +1755,7 @@ public partial class MainWindow : Window
 
         if (pinDialog.ShowDialog() == true && pinDialog.IsAuthenticated)
         {
-            var adminDashboard = new AdminDashboardDialog(_settingsService, _storage, _templateStore, _printService, _cameraManager, _printQuota)
+            var adminDashboard = new AdminDashboardDialog(_settingsService, _storage, _templateStore, _printService, _cameraManager, _printQuota, _frameStore)
             {
                 Owner = this,
             };
