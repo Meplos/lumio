@@ -1,4 +1,4 @@
-<Window x:Class="Lumio.App.MainWindow"
+﻿<Window x:Class="Lumio.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Lumio.App"
@@ -22,7 +22,7 @@
         <!-- Party backdrop: visible while the battery saver keeps the live view off and around the
              (letterboxed) live view in portrait -->
         <Image x:Name="IdleBackdropImage" Stretch="UniformToFill" IsHitTestVisible="False" />
-        <!-- Faint golden halo layers that slowly breathe -->
+        <!-- Every other bulb of the fairy lights; fading the two layers against each other makes them twinkle -->
         <Image x:Name="IdleBulbsAImage" Stretch="UniformToFill" IsHitTestVisible="False" />
         <Image x:Name="IdleBulbsBImage" Stretch="UniformToFill" IsHitTestVisible="False" />
 
@@ -64,24 +64,24 @@
 
             <!-- Bottom Review Actions Bar -->
             <Border VerticalAlignment="Bottom"
-                    Background="#F20B0B0A"
+                    Background="{StaticResource GlassBrush}"
                     BorderBrush="{StaticResource GlassBorderBrush}"
-                    BorderThickness="0,1,0,0"
-                    Padding="36,18">
-                <Grid MaxWidth="1180">
+                    BorderThickness="0,1.5,0,0"
+                    Padding="40,24">
+                <Grid MaxWidth="1050">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Auto return countdown & Print Status -->
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="ReviewStatusTitleText" Text="{l:Tr Review.Saved}" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                        <TextBlock x:Name="ReviewStatusTitleText" Text="{l:Tr Review.Saved}" Style="{StaticResource Eyebrow}" Foreground="{StaticResource SuccessBrush}" />
                         <TextBlock x:Name="ReviewTimerText" Text="{l:Tr Review.BackIn}" Style="{StaticResource Caption}" />
                         <TextBlock x:Name="PrintStatusFeedbackText"
                                    Text=""
@@ -90,31 +90,32 @@
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource AccentOrangeBrush}"
                                    Margin="0,4,0,0"
-                                   MaxWidth="360"
-                                   TextWrapping="Wrap"
                                    Visibility="Collapsed" />
                     </StackPanel>
 
                     <!-- Copies selector, always starts at 1 -->
                     <StackPanel x:Name="CopiesPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{l:Tr Review.Copies}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <Button x:Name="CopiesMinusButton" Content="−" Style="{StaticResource TouchGlassButton}" Width="54" Height="54" Padding="0" FontSize="28" FontWeight="Bold" Click="OnCopiesMinusClick" />
-                        <TextBlock x:Name="CopiesCountText" Text="1" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" MinWidth="36" TextAlignment="Center" VerticalAlignment="Center" />
-                        <Button x:Name="CopiesPlusButton" Content="+" Style="{StaticResource TouchGlassButton}" Width="54" Height="54" Padding="0" FontSize="28" FontWeight="Bold" Click="OnCopiesPlusClick" />
+                        <TextBlock Text="{l:Tr Review.Copies}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Button x:Name="CopiesMinusButton" Content="−" Style="{StaticResource TouchGlassButton}" Width="44" Height="44" Padding="0" FontSize="20" FontWeight="Bold" Click="OnCopiesMinusClick" />
+                        <TextBlock x:Name="CopiesCountText" Text="1" FontSize="22" FontWeight="Bold" MinWidth="36" TextAlignment="Center" VerticalAlignment="Center" />
+                        <Button x:Name="CopiesPlusButton" Content="+" Style="{StaticResource TouchGlassButton}" Width="44" Height="44" Padding="0" FontSize="20" FontWeight="Bold" Click="OnCopiesPlusClick" />
                     </StackPanel>
 
-                    <!-- Validate / Print Button (Selphy direct print) -->
+                    <!-- Print Button (Selphy direct print) -->
                     <Button x:Name="PrintButton"
                             Grid.Column="4"
                             Style="{StaticResource TouchGlassButton}"
                             Click="OnPrintPhotoClick">
-                        <TextBlock x:Name="PrintButtonLabelText" Text="{l:Tr Review.Print}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🖨️ " FontSize="22" VerticalAlignment="Center" />
+                            <TextBlock x:Name="PrintButtonLabelText" Text="{l:Tr Review.Print}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
 
-                    <!-- Back to main menu without printing -->
+                    <!-- Done / Next Photo -->
                     <Button x:Name="ReviewDoneButton"
                             Grid.Column="6"
-                            Content="{l:Tr Review.Back}"
+                            Content="{l:Tr Review.Done}"
                             Style="{StaticResource TouchActionButton}"
                             Click="OnDoneReviewClick" />
                 </Grid>
@@ -134,7 +135,7 @@
                     Background="{StaticResource GlassBrush}"
                     BorderBrush="{StaticResource AccentBrush}"
                     BorderThickness="1"
-                    CornerRadius="6"
+                    CornerRadius="20"
                     Padding="18,4,4,4">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -144,106 +145,90 @@
                     <TextBlock x:Name="UpdateBannerText" Text="{l:Tr Update.AvailableIcon}" TextWrapping="Wrap" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Style="{StaticResource CircularIconButton}" Margin="10,0,0,0"
                             ToolTip="{l:Tr Update.Dismiss}" Click="OnDismissUpdateClick">
-                        <TextBlock Text="" FontSize="16" />
+                        <TextBlock Text="✕" FontSize="16" />
                     </Button>
                 </Grid>
             </Border>
 
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
 
-                <!-- Event title in a luminous gold outline -->
-                <StackPanel HorizontalAlignment="Center" Margin="0,0,0,32">
-                    <Border Background="{StaticResource GlassBrush}"
-                            BorderBrush="{StaticResource AccentBrush}"
-                            BorderThickness="3"
-                            CornerRadius="44"
-                            Padding="56,18"
-                            HorizontalAlignment="Center">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#FFD700" BlurRadius="30" ShadowDepth="0" Opacity="0.6" />
-                        </Border.Effect>
+                <!-- Glowing Event Title & Lumio Badge -->
+                <Border Background="{StaticResource GlassBrush}"
+                        BorderBrush="{StaticResource GlassBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="40"
+                        Padding="16,10,28,10"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,24">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="44" Height="44" CornerRadius="22" ClipToBounds="True" Margin="0,0,14,0">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#C9A75A" BlurRadius="18" ShadowDepth="0" Opacity="0.7" />
+                            </Border.Effect>
+                            <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
+                        </Border>
                         <TextBlock x:Name="EventTitleText"
-                                   Text="{l:Tr Settings.DefaultEventName}"
-                                   FontFamily="{StaticResource DisplayFont}"
-                                   FontSize="72"
-                                   FontWeight="ExtraBold"
-                                   HorizontalAlignment="Center"
+                                   Text="LUMIO"
+                                   Style="{StaticResource Eyebrow}"
+                                   FontSize="22"
+                                   VerticalAlignment="Center"
                                    Foreground="{StaticResource AccentOrangeBrush}" />
-                    </Border>
-                    <Border Width="240" Height="4" CornerRadius="2" Background="{StaticResource AccentGradientBrush}" HorizontalAlignment="Center" Margin="0,16,0,0" />
-                </StackPanel>
+                    </StackPanel>
+                </Border>
 
-                <!-- Mode Selector Buttons -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,38">
+                <!-- Template / Mode Selector Pills -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,28">
                     <Button x:Name="ModeSingleButton"
                             Content="{l:Tr Mode.Single}"
                             Style="{StaticResource TouchGlassButton}"
-                            FontSize="32"
-                            FontWeight="Bold"
-                            Margin="0,0,12,0"
-                            Padding="38,22"
+                            Margin="0,0,10,0"
+                            Padding="18,10"
                             Click="OnSelectModeSingleClick" />
 
                     <Button x:Name="ModeStripButton"
                             Content="{l:Tr Mode.Strip}"
                             Style="{StaticResource TouchGlassButton}"
-                            FontSize="32"
-                            FontWeight="Bold"
-                            Margin="0,0,12,0"
-                            Padding="38,22"
+                            Margin="0,0,10,0"
+                            Padding="18,10"
                             Click="OnSelectModeStripClick" />
 
                     <Button x:Name="ModeGifButton"
                             Content="{l:Tr Mode.Gif}"
                             Style="{StaticResource TouchGlassButton}"
-                            FontSize="32"
-                            FontWeight="Bold"
-                            Margin="0,0,12,0"
-                            Padding="38,22"
+                            Margin="0,0,10,0"
+                            Padding="18,10"
                             Click="OnSelectModeGifClick" />
 
                     <Button x:Name="ModeBoomerangButton"
                             Content="{l:Tr Mode.Boomerang}"
                             Style="{StaticResource TouchGlassButton}"
-                            FontSize="32"
-                            FontWeight="Bold"
-                            Margin="0,0,12,0"
-                            Padding="38,22"
+                            Margin="0,0,10,0"
+                            Padding="18,10"
                             Click="OnSelectModeBoomerangClick" />
 
                     <Button x:Name="ModeVideoButton"
                             Content="{l:Tr Mode.Video}"
                             Style="{StaticResource TouchGlassButton}"
-                            FontSize="32"
-                            FontWeight="Bold"
-                            Padding="38,22"
+                            Padding="18,10"
                             Click="OnSelectModeVideoClick" />
                 </StackPanel>
 
-                <!-- Big Touch Callout Button: imposing and comfortable to tap -->
+                <!-- Big Touch Callout Button -->
                 <Button x:Name="StartCaptureButton"
                         Style="{StaticResource TouchActionButton}"
-                        Height="168"
-                        MinWidth="680"
-                        Padding="100,0"
-                        BorderBrush="#FFFFF2A8"
-                        BorderThickness="3"
+                        Height="110"
+                        Padding="60,0"
                         Click="OnStartCaptureClick">
-                    <Button.Effect>
-                        <DropShadowEffect Color="#FFD700" BlurRadius="40" ShadowDepth="0" Opacity="0.7" />
-                    </Button.Effect>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="StartButtonIcon" Text="" FontSize="0" Visibility="Collapsed" />
-                        <TextBlock x:Name="StartButtonLabel" Text="{l:Tr Start.Photo}" FontFamily="{StaticResource DisplayFont}" FontSize="60" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StartButtonIcon" Text="📸" FontSize="44" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <TextBlock x:Name="StartButtonLabel" Text="{l:Tr Start.Photo}" FontSize="36" FontWeight="ExtraBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
                 <TextBlock x:Name="StartSubtitleText"
                            Text="{l:Tr Main.StartHint}"
-                           FontFamily="{StaticResource DisplayFont}"
-                           FontSize="22"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Style="{StaticResource Subtitle}"
+                           FontSize="20"
                            HorizontalAlignment="Center"
                            Margin="0,20,0,0" />
             </StackPanel>
@@ -251,83 +236,76 @@
 
         <!-- ==================== 4. COUNTDOWN OVERLAY ==================== -->
         <Grid x:Name="CountdownOverlayGrid" Visibility="Collapsed" IsHitTestVisible="False">
-            <Border Background="#80000000">
+            <Border Background="#44000000">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <!-- Multi-shot step indicator (e.g. "Foto 2 von 4") -->
                     <TextBlock x:Name="MultiShotStepText"
                                Text="{l:Tr Capture.ShotOf}"
                                Style="{StaticResource Eyebrow}"
-                               FontSize="40"
-                               FontWeight="ExtraBold"
+                               FontSize="24"
                                Foreground="{StaticResource AccentOrangeBrush}"
                                HorizontalAlignment="Center"
-                               Margin="0,0,0,20"
+                               Margin="0,0,0,16"
                                Visibility="Collapsed" />
 
                     <!-- Between-shots preview of last taken photo -->
                     <Border x:Name="SeriesPreviewBorder"
                             Width="520" Height="340"
-                            CornerRadius="6"
+                            CornerRadius="20"
                             BorderBrush="{StaticResource AccentBrush}"
-                            BorderThickness="4"
-                            Margin="0,0,0,20"
+                            BorderThickness="3"
+                            Margin="0,0,0,16"
                             ClipToBounds="True"
                             Background="#111"
                             Visibility="Collapsed">
                         <Border.Effect>
-                            <DropShadowEffect Color="#FFD700" BlurRadius="42" ShadowDepth="0" Opacity="0.8" />
+                            <DropShadowEffect Color="#C9A75A" BlurRadius="40" ShadowDepth="0" Opacity="0.8" />
                         </Border.Effect>
                         <Image x:Name="SeriesPreviewImage"
                                Stretch="UniformToFill"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>
 
-                    <!-- Big Glowing Countdown Ring -->
+                    <!-- Big Glowing Countdown Number -->
                     <Border x:Name="CountdownNumberBorder"
-                            Width="380" Height="380"
-                            CornerRadius="190"
-                            Background="#E6000000"
-                            BorderBrush="{StaticResource AccentBrush}"
-                            BorderThickness="16">
+                            Width="220" Height="220"
+                            CornerRadius="110"
+                            Background="{StaticResource AccentGradientBrush}"
+                            BorderBrush="{StaticResource AccentOrangeBrush}"
+                            BorderThickness="3">
                         <Border.Effect>
-                            <DropShadowEffect Color="#FFD700" BlurRadius="50" ShadowDepth="0" Opacity="0.85" />
+                            <DropShadowEffect Color="#C9A75A" BlurRadius="45" ShadowDepth="0" Opacity="0.8" />
                         </Border.Effect>
                         <Grid>
                             <TextBlock x:Name="CountdownNumberText"
                                        Text="3"
-                                       FontFamily="{StaticResource DisplayFont}"
-                                       FontSize="190"
-                                       FontWeight="ExtraBold"
-                                       Foreground="White"
+                                       Style="{StaticResource DisplayTitle}"
+                                       FontSize="96"
+                                       Foreground="#0B0A08"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
-                            <Grid x:Name="CountdownCameraIcon" Width="210" Height="160" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid x:Name="CountdownCameraIcon" Width="120" Height="90" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Data="M 10,35 L 55,35 L 68,12 L 112,12 L 125,35 L 190,35 L 190,145 L 10,145 Z"
-                                      Fill="{StaticResource AccentBrush}" Stretch="Fill" />
-                                <Ellipse Width="78" Height="78" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10,0,0" />
-                                <Ellipse Width="50" Height="50" Stroke="{StaticResource AccentBrush}" StrokeThickness="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10,0,0" />
+                                      Fill="#0B0A08" Stretch="Fill" />
+                                <Ellipse Width="44" Height="44" Fill="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0" />
+                                <Ellipse Width="29" Height="29" Stroke="#0B0A08" StrokeThickness="5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0" />
                             </Grid>
-                            <Grid x:Name="CountdownGearIcon" Width="240" Height="240" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Grid x:Name="CountdownGearIcon" Width="138" Height="138" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform>
                                     <RotateTransform x:Name="CountdownGearRotate" Angle="0" />
                                 </Grid.RenderTransform>
                                 <Path Data="M 176.0,100.0 L 199.8,106.3 L 198.2,118.7 L 173.6,118.9 L 165.8,138.0 L 183.3,155.3 L 175.7,165.3 L 154.3,153.2 L 138.0,165.8 L 144.5,189.6 L 132.9,194.4 L 120.4,173.2 L 100.0,176.0 L 93.7,199.8 L 81.3,198.2 L 81.1,173.6 L 62.0,165.8 L 44.7,183.3 L 34.7,175.7 L 46.8,154.3 L 34.2,138.0 L 10.4,144.5 L 5.6,132.9 L 26.8,120.4 L 24.0,100.0 L 0.2,93.7 L 1.8,81.3 L 26.4,81.1 L 34.2,62.0 L 16.7,44.7 L 24.3,34.7 L 45.7,46.8 L 62.0,34.2 L 55.5,10.4 L 67.1,5.6 L 79.6,26.8 L 100.0,24.0 L 106.3,0.2 L 118.7,1.8 L 118.9,26.4 L 138.0,34.2 L 155.3,16.7 L 165.3,24.3 L 153.2,45.7 L 165.8,62.0 L 189.6,55.5 L 194.4,67.1 L 173.2,79.6 Z"
-                                      Fill="{StaticResource AccentBrush}" Stretch="Uniform" />
-                                <Ellipse Width="60" Height="60" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                      Fill="#0B0A08" Stretch="Uniform" />
+                                <Ellipse Width="35" Height="35" Fill="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                         </Grid>
                     </Border>
 
                     <TextBlock x:Name="CountdownStatusText"
                                Text="{l:Tr Capture.GetReady}"
-                               FontFamily="{StaticResource DisplayFont}"
-                               FontSize="56"
-                               FontWeight="ExtraBold"
-                               Foreground="{StaticResource AccentOrangeBrush}"
+                               Style="{StaticResource H2}"
                                HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap"
-                               Margin="40,28,40,0" />
+                               Margin="0,24,0,0" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -336,14 +314,14 @@
         <Grid x:Name="VideoRecordingOverlayGrid" Visibility="Collapsed" IsHitTestVisible="True">
             <!-- Top REC Badge and Timer -->
             <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
-                    Background="#E6000000" BorderBrush="#88D4AF37" BorderThickness="1.5"
-                    CornerRadius="6" Padding="24,10,28,10">
+                    Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"
+                    CornerRadius="30" Padding="24,10,28,10">
                 <Border.Effect>
-                    <DropShadowEffect Color="#FFD700" BlurRadius="25" ShadowDepth="0" Opacity="0.8" />
+                    <DropShadowEffect Color="#C9A75A" BlurRadius="25" ShadowDepth="0" Opacity="0.8" />
                 </Border.Effect>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse x:Name="RecBlinkDot" Width="18" Height="18" Fill="#FFD700" Margin="0,0,14,0" />
-                    <TextBlock Text="{l:Tr Video.Rec}" FontWeight="Black" FontSize="20" Foreground="#FFD700" VerticalAlignment="Center" Margin="0,0,18,0" />
+                    <Ellipse x:Name="RecBlinkDot" Width="18" Height="18" Fill="{StaticResource AccentBrush}" Margin="0,0,14,0" />
+                    <TextBlock Text="{l:Tr Video.Rec}" FontWeight="Black" FontSize="20" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,18,0" />
                     <TextBlock x:Name="VideoTimerText" Text="00:00 / 00:20" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
@@ -352,17 +330,17 @@
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,50">
                 <Button x:Name="StopRecordingButton"
                         Style="{StaticResource TouchActionButton}"
-                        Background="#E6000000"
-                        BorderBrush="#FFD700"
+                        Background="{StaticResource SurfaceElevatedBrush}"
+                        BorderBrush="{StaticResource AccentBrush}"
                         BorderThickness="2"
                         Height="90"
                         Padding="40,0"
                         Click="OnStopRecordingClick">
                     <Button.Effect>
-                        <DropShadowEffect Color="#FFD700" BlurRadius="30" ShadowDepth="0" Opacity="0.7" />
+                        <DropShadowEffect Color="#C9A75A" BlurRadius="30" ShadowDepth="0" Opacity="0.7" />
                     </Button.Effect>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="" FontSize="36" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <TextBlock Text="⏹️" FontSize="36" VerticalAlignment="Center" Margin="0,0,14,0" />
                         <TextBlock Text="{l:Tr Video.Stop}" FontSize="26" FontWeight="ExtraBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -384,32 +362,48 @@
                     Background="{StaticResource GlassBrush}"
                     BorderBrush="{StaticResource GlassBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="12,6,14,6"
+                    CornerRadius="20"
+                    Padding="12,6,18,6"
                     Cursor="Hand"
                     MouseLeftButtonUp="OnCameraStatusClick">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse x:Name="CameraStatusIndicator" Width="7" Height="7" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock x:Name="CameraStatusText" Text="{l:Tr Status.CameraReadyPlain}" FontFamily="{StaticResource DisplayFont}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <Border Width="26" Height="26" CornerRadius="13" ClipToBounds="True" Margin="0,0,10,0">
+                        <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
+                    </Border>
+                    <Ellipse x:Name="CameraStatusIndicator" Width="10" Height="10" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock x:Name="CameraStatusText" Text="{l:Tr Status.CameraReadyPlain}" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
-        </Grid>
 
-        <!-- Secret admin access: four taps in the invisible top-right corner -->
-        <Border x:Name="AdminTapZone"
-                Width="150" Height="130"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="Transparent"
-                Cursor="Hand"
-                MouseLeftButtonUp="OnAdminTapZoneClick" />
+            <!-- Top Right Action Buttons: Info & Admin Lock -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <!-- Info & License Button -->
+                <Button x:Name="AboutButton"
+                        Style="{StaticResource CircularIconButton}"
+                        ToolTip="{l:Tr Main.AboutTip}"
+                        Margin="0,0,12,0"
+                        Click="OnAboutClick">
+                    <TextBlock Text="ℹ️" FontFamily="{StaticResource SymbolFont}" FontSize="18" />
+                </Button>
+
+            </StackPanel>
+
+            <!-- Secret admin access: four taps in the invisible top-right corner -->
+            <Border x:Name="AdminTapZone"
+                    Width="150" Height="130"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Background="Transparent"
+                    Cursor="Hand"
+                    MouseLeftButtonUp="OnAdminTapZoneClick" />
+        </Grid>
 
         <!-- ==================== 7. CORNER GALLERY THUMBNAIL (BOTTOM-LEFT) ==================== -->
         <Border x:Name="CornerGalleryBorder"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Bottom"
                 Margin="28,24"
-                CornerRadius="6"
+                CornerRadius="18"
                 Background="{StaticResource GlassBrush}"
                 BorderBrush="{StaticResource GlassBorderBrush}"
                 BorderThickness="1.5"
@@ -417,8 +411,11 @@
                 Cursor="Hand"
                 MouseLeftButtonUp="OnCornerGalleryClick"
                 Visibility="Collapsed">
+            <Border.Effect>
+                <DropShadowEffect Color="Black" BlurRadius="30" ShadowDepth="6" Opacity="0.8" />
+            </Border.Effect>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="76" Height="76" CornerRadius="6" ClipToBounds="True" Background="#222">
+                <Border Width="76" Height="76" CornerRadius="12" ClipToBounds="True" Background="#222">
                     <Image x:Name="CornerThumbnailImage"
                            Stretch="UniformToFill"
                            RenderOptions.BitmapScalingMode="HighQuality" />
@@ -432,7 +429,7 @@
         </Border>
 
         <!-- ==================== 8. FULLSCREEN EVENT GALLERY OVERLAY ==================== -->
-        <Grid x:Name="GalleryOverlayGrid" Visibility="Collapsed" Background="#F5070707">
+        <Grid x:Name="GalleryOverlayGrid" Visibility="Collapsed" Background="#F4050506">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -450,7 +447,7 @@
                         Style="{StaticResource TouchGlassButton}"
                         Click="OnCloseGalleryClick">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="" FontFamily="{StaticResource SymbolFont}" FontSize="18" Margin="0,0,8,0" />
+                        <TextBlock Text="✕" FontFamily="{StaticResource SymbolFont}" FontSize="18" Margin="0,0,8,0" />
                         <TextBlock Text="{l:Tr Gallery.Back}" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
                 </Button>
@@ -511,7 +508,10 @@
                             Margin="0,0,14,0"
                             ToolTip="{l:Tr Gallery.DeleteTip}"
                             Click="OnGalleryDeleteClick">
-                        <TextBlock Text="{l:Tr Gallery.Delete}" FontFamily="{StaticResource DisplayFont}" FontSize="14" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🗑️ " FontSize="18" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:Tr Gallery.Delete}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -522,49 +522,51 @@
                     <Button x:Name="GalleryPrintButton"
                             Grid.Column="2"
                             Style="{StaticResource TouchActionButton}"
-                            Padding="26,12"
+                            Padding="36,12"
                             Click="OnGalleryPrintClick">
-                        <TextBlock x:Name="GalleryPrintButtonLabel" Text="{l:Tr Gallery.PrintSelphy}" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Foreground="#0B0A08" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🖨️ " FontSize="20" VerticalAlignment="Center" />
+                            <TextBlock x:Name="GalleryPrintButtonLabel" Text="{l:Tr Gallery.PrintSelphy}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                 </Grid>
             </Border>
         </Grid>
 
+
         <!-- ==================== 9. GUEST SCREENSAVER (90 s idle) ==================== -->
         <Grid x:Name="ScreensaverGrid"
               Visibility="Collapsed"
-              Background="Black"
+              Background="{StaticResource BackgroundBrush}"
               MouseLeftButtonUp="OnScreensaverDismiss">
             <Ellipse x:Name="ScreensaverHaloOuter"
-                     Width="1000" Height="1000"
+                     Width="760" Height="760"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                     IsHitTestVisible="False" Opacity="0.55">
+                     IsHitTestVisible="False" Opacity="0.35">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#55D4AF37" Offset="0.0" />
-                        <GradientStop Color="#22D4AF37" Offset="0.55" />
-                        <GradientStop Color="#00D4AF37" Offset="1.0" />
+                        <GradientStop Color="#1FC9A75A" Offset="0.0" />
+                        <GradientStop Color="#0CC9A75A" Offset="0.55" />
+                        <GradientStop Color="#00C9A75A" Offset="1.0" />
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
             <Ellipse x:Name="ScreensaverHaloInner"
-                     Width="460" Height="460"
+                     Width="340" Height="340"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                     IsHitTestVisible="False" Opacity="0.45">
+                     IsHitTestVisible="False" Opacity="0.25">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#66F0D98A" Offset="0.0" />
-                        <GradientStop Color="#22D4AF37" Offset="0.6" />
-                        <GradientStop Color="#00D4AF37" Offset="1.0" />
+                        <GradientStop Color="#26E7CD8A" Offset="0.0" />
+                        <GradientStop Color="#0CE7CD8A" Offset="0.6" />
+                        <GradientStop Color="#00E7CD8A" Offset="1.0" />
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
             <TextBlock x:Name="ScreensaverPromptText"
                        Text="{l:Tr Screensaver.TapToStart}"
-                       FontFamily="{StaticResource DisplayFont}"
-                       FontSize="68"
-                       FontWeight="ExtraBold"
-                       Foreground="#FFD700"
+                       Style="{StaticResource H2}"
+                       Foreground="{StaticResource AccentOrangeBrush}"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
                        TextAlignment="Center"
@@ -574,11 +576,7 @@
                 <TextBlock.RenderTransform>
                     <ScaleTransform x:Name="ScreensaverPromptScale" ScaleX="1" ScaleY="1" />
                 </TextBlock.RenderTransform>
-                <TextBlock.Effect>
-                    <DropShadowEffect Color="#FFD700" BlurRadius="26" ShadowDepth="0" Opacity="0.6" />
-                </TextBlock.Effect>
             </TextBlock>
         </Grid>
-
     </Grid>
 </Window>

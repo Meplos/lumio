@@ -1,4 +1,4 @@
-using SkiaSharp;
+﻿using SkiaSharp;
 
 namespace Lumio.Camera;
 
@@ -11,11 +11,11 @@ public static class PartyScene
 {
     private static readonly SKColor[] HaloColors =
     [
-        new(255, 215, 0),   // vivid gold
-        new(255, 228, 92),  // luminous gold
-        new(255, 243, 160), // bright highlight
-        new(224, 164, 0),   // rich deep gold
-        new(255, 235, 130), // warm gold
+        new(201, 167, 90),  // classy gold
+        new(231, 205, 138), // champagne highlight
+        new(243, 227, 174), // bright sheen
+        new(140, 106, 46),  // deep antique gold
+        new(212, 181, 108), // warm gold
     ];
 
     /// <summary>Renders the still backdrop (no animation) as PNG for the start screen.</summary>
@@ -74,16 +74,16 @@ public static class PartyScene
         // Deep black base
         paint.Shader = SKShader.CreateLinearGradient(
             new SKPoint(0, 0), new SKPoint(0, height),
-            [new SKColor(0, 0, 0), new SKColor(12, 9, 2), new SKColor(0, 0, 0)],
+            [new SKColor(4, 4, 5), new SKColor(14, 12, 8), new SKColor(4, 4, 5)],
             [0f, 0.45f, 1f],
             SKShaderTileMode.Clamp);
         canvas.DrawRect(0, 0, width, height, paint);
 
         // Large discreet golden glows, slowly breathing when animated
         var breathe = 1f + 0.07f * MathF.Sin(t * 0.55f);
-        DrawGlow(canvas, paint, width * 0.5f, height * 0.36f, size * 0.52f * breathe, new SKColor(255, 215, 0, 62));
-        DrawGlow(canvas, paint, width * 0.1f, height * 0.86f, size * 0.42f, new SKColor(224, 164, 0, 46));
-        DrawGlow(canvas, paint, width * 0.92f, height * 0.72f, size * 0.38f, new SKColor(255, 228, 92, 42));
+        DrawGlow(canvas, paint, width * 0.5f, height * 0.36f, size * 0.52f * breathe, new SKColor(201, 167, 90, 58));
+        DrawGlow(canvas, paint, width * 0.1f, height * 0.86f, size * 0.42f, new SKColor(140, 106, 46, 44));
+        DrawGlow(canvas, paint, width * 0.92f, height * 0.72f, size * 0.38f, new SKColor(231, 205, 138, 40));
     }
 
     private static void DrawGlow(SKCanvas canvas, SKPaint paint, float x, float y, float radius, SKColor color)

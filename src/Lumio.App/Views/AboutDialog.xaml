@@ -1,4 +1,4 @@
-<Window x:Class="Lumio.App.Views.AboutDialog"
+﻿<Window x:Class="Lumio.App.Views.AboutDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Lumio.App"
@@ -47,7 +47,7 @@
                         HorizontalAlignment="Center"
                         Margin="0,0,0,12">
                     <Border.Effect>
-                        <DropShadowEffect Color="#FFD700" BlurRadius="25" ShadowDepth="0" Opacity="0.6" />
+                        <DropShadowEffect Color="#C9A75A" BlurRadius="25" ShadowDepth="0" Opacity="0.6" />
                     </Border.Effect>
                     <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
                 </Border>
@@ -118,7 +118,7 @@
                     <TextBlock Text="{l:Tr About.License}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
 
                     <!-- Permitted: Commercial Event Usage -->
-                    <Border Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+                    <Border Background="#1AC9A75A" BorderBrush="#33C9A75A" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="28" />
@@ -134,7 +134,7 @@
                     </Border>
 
                     <!-- Restricted: Non-commercial Source Code -->
-                    <Border Background="#1AEF4444" BorderBrush="#33EF4444" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                    <Border Background="#1ACD625C" BorderBrush="#33CD625C" BorderThickness="1" CornerRadius="12" Padding="12,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="28" />

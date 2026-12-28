@@ -42,7 +42,7 @@
                             <TextBlock Text="Canon SELPHY CP1500" FontSize="18" FontWeight="Bold" Foreground="White" />
                             <TextBlock Text="{l:Tr Admin.SimSection}" FontSize="12" Foreground="{StaticResource AccentOrangeBrush}" LetterSpacing="1" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="10" Padding="10,5" Background="#33FFD700" VerticalAlignment="Center">
+                        <Border Grid.Column="1" CornerRadius="10" Padding="10,5" Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
                             <TextBlock Text="SIMULATION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                         </Border>
                     </Grid>
@@ -55,7 +55,7 @@
                                  IsVisible="False"
                                  Foreground="{StaticResource AccentBrush}" />
 
-                    <Border Background="#12000000" CornerRadius="12" Padding="14">
+                    <Border Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14">
                         <TextBlock x:Name="StatusText"
                                    FontSize="22"
                                    FontWeight="SemiBold"
@@ -99,9 +99,9 @@
                 <TextBlock Text="{l:Tr Admin.SimHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
                 <WrapPanel>
                     <Button Content="{l:Tr Admin.SimRefillPaper}" CornerRadius="10" Padding="14,10" Margin="0,0,8,8"
-                            Background="{StaticResource AccentGradientBrush}" Foreground="Black" FontWeight="Bold" Click="OnRefillPaperClick" />
+                            Background="{StaticResource AccentGradientBrush}" Foreground="#0B0A08" FontWeight="Bold" Click="OnRefillPaperClick" />
                     <Button Content="{l:Tr Admin.SimRefillInk}" CornerRadius="10" Padding="14,10" Margin="0,0,8,8"
-                            Background="{StaticResource AccentGradientBrush}" Foreground="Black" FontWeight="Bold" Click="OnRefillInkClick" />
+                            Background="{StaticResource AccentGradientBrush}" Foreground="#0B0A08" FontWeight="Bold" Click="OnRefillInkClick" />
                     <Button Content="{l:Tr Admin.SimOpenPrints}" CornerRadius="10" Padding="14,10" Margin="0,0,8,8" Click="OnOpenPrintsClick" />
                     <Button Content="{l:Tr Admin.SimReset}" CornerRadius="10" Padding="14,10" Margin="0,0,8,8"
                             Background="{StaticResource DangerBrush}" Foreground="White" Click="OnResetClick" />

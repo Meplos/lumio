@@ -3,28 +3,28 @@
               x:Class="Lumio.App.Avalonia.App"
               RequestedThemeVariant="Dark">
     <Application.Resources>
-        <!-- Design Tokens: deep black & vivid luminous gold -->
+        <!-- Design Tokens: deep black & classy luminous gold -->
         <FontFamily x:Key="DisplayFont">avares://Lumio.App.Shared/Assets/Fonts#Outfit</FontFamily>
-        <SolidColorBrush x:Key="BackgroundBrush" Color="#000000" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#050505" />
-        <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#0D0B06" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#9A7412" />
-        <SolidColorBrush x:Key="GlassBorderBrush" Color="#CCFFD700" />
-        <SolidColorBrush x:Key="GlassBrush" Color="#E6000000" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#FFD700" />
-        <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FFE45C" />
-        <SolidColorBrush x:Key="SuccessBrush" Color="#FFD700" />
-        <SolidColorBrush x:Key="DangerBrush" Color="#E05A55" />
-        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFE9A8" />
+        <SolidColorBrush x:Key="BackgroundBrush" Color="#050506" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#0E0E10" />
+        <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#17171A" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#2F2B24" />
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#44C6A66A" />
+        <SolidColorBrush x:Key="GlassBrush" Color="#99141416" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#C9A75A" />
+        <SolidColorBrush x:Key="AccentOrangeBrush" Color="#E7CD8A" />
+        <SolidColorBrush x:Key="SuccessBrush" Color="#C9A75A" />
+        <SolidColorBrush x:Key="DangerBrush" Color="#CD625C" />
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F6F2E8" />
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B8B1A2" />
 
         <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Color="#E0A400" Offset="0.0" />
-            <GradientStop Color="#FFD700" Offset="0.5" />
-            <GradientStop Color="#FFF3A0" Offset="1.0" />
+            <GradientStop Color="#8C6A2E" Offset="0.0" />
+            <GradientStop Color="#C9A75A" Offset="0.45" />
+            <GradientStop Color="#F3E3AE" Offset="0.7" />
+            <GradientStop Color="#B08A3E" Offset="1.0" />
         </LinearGradientBrush>
 
-        <!-- Avalonia 12 draws a blue line under the selected tab; the gradient tab already marks it -->
         <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="Transparent" />
     </Application.Resources>
 
@@ -37,11 +37,11 @@
         </Style>
         <Style Selector="TextBox">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontSize" Value="16" />
         </Style>
         <Style Selector="CheckBox">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontSize" Value="16" />
         </Style>
         <Style Selector="RadioButton">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
@@ -64,31 +64,30 @@
         </Style>
         <Style Selector="ComboBox">
             <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="17" />
-            <Setter Property="MinHeight" Value="46" />
+            <Setter Property="FontSize" Value="14" />
         </Style>
         <Style Selector="ComboBox:pointerover /template/ Border#Background">
-            <Setter Property="Background" Value="#24200F" />
+            <Setter Property="Background" Value="#211D16" />
             <Setter Property="BorderBrush" Value="{StaticResource AccentOrangeBrush}" />
         </Style>
         <Style Selector="ComboBox /template/ Border#PopupBorder">
-            <Setter Property="Background" Value="#080806" />
+            <Setter Property="Background" Value="#0E0E10" />
             <Setter Property="BorderBrush" Value="{StaticResource AccentOrangeBrush}" />
             <Setter Property="BorderThickness" Value="1.5" />
-            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="CornerRadius" Value="12" />
         </Style>
         <Style Selector="ComboBoxItem">
-            <Setter Property="Background" Value="#080806" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="#0E0E10" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
             <Setter Property="Padding" Value="14,10" />
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="14" />
         </Style>
         <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{StaticResource AccentOrangeBrush}" />
@@ -117,27 +116,27 @@
         </Style>
         <Style Selector="TabItem">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
             <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1.5" />
-            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Margin" Value="4,0" />
-            <Setter Property="Padding" Value="10,14" />
-            <Setter Property="MinHeight" Value="56" />
+            <Setter Property="Padding" Value="10,12" />
+            <Setter Property="MinHeight" Value="48" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="TabItem:selected">
             <Setter Property="Background" Value="{StaticResource AccentGradientBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentOrangeBrush}" />
             <Setter Property="Foreground" Value="#0B0A08" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style Selector="TabItem:pointerover">
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         </Style>
     </Application.Styles>
 </Application>

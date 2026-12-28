@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:Lumio.App.Avalonia"
              x:Class="Lumio.App.Avalonia.Views.AboutDialog"
@@ -26,7 +26,7 @@
                     Width="36" Height="36" CornerRadius="18"
                     Background="{StaticResource GlassBrush}"
                     Click="OnCloseClick">
-                <TextBlock Text="✕" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <TextBlock Text="✕" FontSize="16" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Button>
 
             <!-- Brand Header -->
@@ -39,12 +39,12 @@
                 </Border>
 
                 <TextBlock Text="Lumio Photobooth"
-                           FontSize="30"
+                           FontSize="26"
                            FontWeight="Bold"
                            Foreground="White"
                            HorizontalAlignment="Center" />
                 <TextBlock x:Name="VersionText" Text="Version"
-                           FontSize="15"
+                           FontSize="13"
                            Foreground="{StaticResource AccentOrangeBrush}"
                            FontWeight="SemiBold"
                            HorizontalAlignment="Center" />
@@ -59,18 +59,18 @@
                     Padding="16,12"
                     Margin="0,0,0,14">
                 <StackPanel Spacing="6">
-                    <TextBlock Text="{l:Tr About.Project}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                    <TextBlock Text="{l:Tr About.Project}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
                     <TextBlock x:Name="DescriptionText"
                                Text="{l:Tr About.DescriptionLinux}"
-                               FontSize="15"
+                               FontSize="13"
                                TextWrapping="Wrap"
                                Foreground="{StaticResource TextPrimaryBrush}" />
                     <Grid ColumnDefinitions="*,8,*" Margin="0,6,0,0">
                         <Button Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="10,8" Click="OnOpenWebsiteClick">
-                            <TextBlock Text="{l:Tr About.Website}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="{l:Tr About.Website}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                         </Button>
                         <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="10,8" Click="OnOpenGitHubClick">
-                            <TextBlock Text="GitHub ↗" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="GitHub ↗" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                         </Button>
                     </Grid>
                 </StackPanel>
@@ -85,23 +85,23 @@
                     Padding="16,14"
                     Margin="0,0,0,20">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="{l:Tr About.License}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                    <TextBlock Text="{l:Tr About.License}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
 
                     <!-- Permitted: Commercial Event Usage -->
-                    <Border Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="10" Padding="12,8">
+                    <Border Background="#1AC9A75A" BorderBrush="#33C9A75A" BorderThickness="1" CornerRadius="10" Padding="12,8">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="{l:Tr About.CommercialAllowedIcon}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource SuccessBrush}" />
+                            <TextBlock Text="{l:Tr About.CommercialAllowedIcon}" FontWeight="Bold" FontSize="13" Foreground="{StaticResource SuccessBrush}" />
                             <TextBlock Text="{l:Tr About.CommercialText}"
-                                       FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
                     <!-- Restricted: Non-commercial Source Code -->
-                    <Border Background="#1AEF4444" BorderBrush="#33EF4444" BorderThickness="1" CornerRadius="10" Padding="12,8">
+                    <Border Background="#1ACD625C" BorderBrush="#33CD625C" BorderThickness="1" CornerRadius="10" Padding="12,8">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="{l:Tr About.NoCompetitorIcon}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource DangerBrush}" />
+                            <TextBlock Text="{l:Tr About.NoCompetitorIcon}" FontWeight="Bold" FontSize="13" Foreground="{StaticResource DangerBrush}" />
                             <TextBlock Text="{l:Tr About.NoCompetitorText}"
-                                       FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -113,7 +113,7 @@
                     Background="{StaticResource AccentGradientBrush}"
                     Foreground="White"
                     FontWeight="Bold"
-                    FontSize="18"
+                    FontSize="16"
                     CornerRadius="16"
                     Height="48"
                     HorizontalAlignment="Stretch"

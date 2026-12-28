@@ -241,8 +241,8 @@ public partial class MainView : UserControl
         // Size-dependent limits
         StartSubtitleText.MaxWidth = Math.Max(200, width - 48);
         EventTitleBorder.MaxWidth = Math.Max(160, width - 48);
-        EventTitleText.MaxWidth = Math.Max(120, width - 120);
-        EventTitleText.FontSize = portrait ? 46 : 72;
+        EventTitleText.MaxWidth = Math.Max(120, width - 180);
+        EventTitleText.FontSize = portrait ? 34 : 48;
         CameraStatusText.MaxWidth = Math.Max(100, width - 230);
         var previewWidth = Math.Min(480, width - 48);
         SeriesPreviewBorder.Width = previewWidth;
@@ -267,17 +267,18 @@ public partial class MainView : UserControl
             PlaceInGrid(modeButtons[i], row: i / columns, column: i % columns);
             modeButtons[i].HorizontalAlignment = portrait ? global::Avalonia.Layout.HorizontalAlignment.Stretch : global::Avalonia.Layout.HorizontalAlignment.Left;
             modeButtons[i].HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Center;
-            modeButtons[i].FontSize = portrait ? 24 : 32;
-            modeButtons[i].Padding = portrait ? new Thickness(22, 16) : new Thickness(40, 22);
+            modeButtons[i].FontSize = portrait ? 20 : 24;
+            modeButtons[i].Padding = portrait ? new Thickness(18, 14) : new Thickness(32, 18);
         }
 
-        // Start button: imposing and comfortable to tap on touchscreens
-        StartCaptureButton.Height = portrait ? 128 : 168;
-        StartCaptureButton.MinWidth = portrait ? 320 : 680;
-        StartCaptureButton.CornerRadius = new CornerRadius(portrait ? 64 : 84);
-        StartCaptureButton.Padding = portrait ? new Thickness(48, 0) : new Thickness(100, 0);
-        StartButtonLabel.FontSize = portrait ? 42 : 60;
-        StopRecordingLabel.FontSize = portrait ? 24 : 30;
+        // Start button
+        StartCaptureButton.Height = portrait ? 84 : 100;
+        StartCaptureButton.MinWidth = portrait ? 280 : 520;
+        StartCaptureButton.CornerRadius = new CornerRadius(portrait ? 42 : 50);
+        StartCaptureButton.Padding = portrait ? new Thickness(32, 0) : new Thickness(50, 0);
+        StartButtonIcon.FontSize = portrait ? 32 : 40;
+        StartButtonLabel.FontSize = portrait ? 26 : 32;
+        StopRecordingLabel.FontSize = portrait ? 20 : 24;
 
         // Review bar: one row in landscape; status on top and both buttons side by side below in portrait
         ReviewActionsGrid.ColumnDefinitions.Clear();
@@ -285,7 +286,7 @@ public partial class MainView : UserControl
         if (portrait)
         {
             ReviewActionsGrid.ColumnDefinitions = new ColumnDefinitions("*,12,*");
-            ReviewActionsGrid.RowDefinitions = new RowDefinitions("Auto,12,Auto,10,Auto");
+            ReviewActionsGrid.RowDefinitions = new RowDefinitions("Auto,14,Auto,10,Auto");
             PlaceInGrid(ReviewStatusPanel, row: 0, column: 0, columnSpan: 3);
             PlaceInGrid(CopiesPanel, row: 2, column: 0);
             PlaceInGrid(PrintButton, row: 2, column: 2);
@@ -301,7 +302,7 @@ public partial class MainView : UserControl
             PlaceInGrid(ReviewDoneButton, row: 0, column: 6);
             ReviewActionsBar.Padding = WithSafeArea(new Thickness(36, 20), top: false);
         }
-        ReviewDoneButton.Content = L.T("Review.Back");
+        ReviewDoneButton.Content = portrait ? L.T("Review.DoneShort") : L.T("Review.Done");
         UpdateReviewImageMargin();
         foreach (var button in new[] { PrintButton, ReviewDoneButton })
         {
