@@ -32,7 +32,7 @@ public sealed class BoothFrame
             ImagePath = ImagePath,
             Width = Width,
             Height = Height,
-            Slots = Slots.Select(slot => new TemplateSlot
+            Slots = (Slots ?? []).Select(slot => new TemplateSlot
             {
                 Index = slot.Index,
                 X = slot.X,

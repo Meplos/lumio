@@ -554,6 +554,10 @@
     "Admin.FrameAddZone": "Zone hinzufügen",
     "Admin.FrameDeleteZone": "Zone entfernen",
     "Admin.FrameRedetect": "Erkennung neu starten",
+    "Admin.FrameAutoAdjust": "Automatisch anpassen",
+    "Admin.FrameAutoAdjusted": "Fotobereiche automatisch angepasst.",
+    "Admin.FrameReset": "Zurücksetzen",
+    "Admin.FrameResetDone": "Einstellungen auf die gespeicherten Werte zurückgesetzt.",
     "Admin.FrameSave": "Speichern"
   }
 }

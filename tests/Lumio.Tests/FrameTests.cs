@@ -76,6 +76,24 @@ public sealed class FrameStoreTests : IDisposable
     }
 
     [Fact]
+    public void ImportPng_FromStream_DetectsWindowAndKeepsFileName()
+    {
+        var source = CreateFramePng(_tempDir, 200, 100, new SKRect(40, 20, 160, 80));
+        var store = new FrameStore(Path.Combine(_tempDir, "frames"));
+
+        using var stream = File.OpenRead(source);
+        var frame = store.ImportPng(stream, "my-frame.png");
+
+        Assert.Equal("my-frame", frame.Name);
+        Assert.True(File.Exists(frame.ImagePath));
+        var slot = Assert.Single(frame.Slots);
+        Assert.Equal(40, slot.X, 1);
+        Assert.Equal(20, slot.Y, 1);
+        Assert.Equal(120, slot.Width, 1);
+        Assert.Equal(60, slot.Height, 1);
+    }
+
+    [Fact]
     public void ImportPng_WithoutTransparentWindow_FallsBackToWholeCanvas()
     {
         var source = CreateFramePng(_tempDir, 100, 80, null);
@@ -175,6 +193,79 @@ public sealed class FrameStoreTests : IDisposable
         Assert.Equal(20, slot.Y);
         Assert.Equal(180, slot.Width);
         Assert.Equal(80, slot.Height);
+    }
+
+    [Fact]
+    public void DetectPhotoSlots_HandlesSemiTransparentInteriorWindow()
+    {
+        var info = new SKImageInfo(300, 200, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var bitmap = new SKBitmap(info);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Black);
+        using var semiTransparent = new SKPaint
+        {
+            Color = new SKColor(0, 0, 0, 120),
+            BlendMode = SKBlendMode.Src,
+        };
+        canvas.DrawRect(new SKRect(50, 40, 250, 160), semiTransparent);
+
+        var slot = Assert.Single(FrameStore.DetectPhotoSlots(bitmap));
+        Assert.Equal(50, slot.X, 1);
+        Assert.Equal(40, slot.Y, 1);
+        Assert.Equal(200, slot.Width, 1);
+        Assert.Equal(120, slot.Height, 1);
+    }
+
+    [Fact]
+    public void DetectPhotoSlots_FindsBothWindowsInsideOuterTransparentMargin()
+    {
+        using var bitmap = CreateBitmapWithOpaqueFrameAndWindows(
+            360, 200, new SKRect(20, 20, 340, 180),
+            new SKRect(40, 40, 170, 160),
+            new SKRect(190, 40, 320, 160));
+
+        var slots = FrameStore.DetectPhotoSlots(bitmap);
+
+        Assert.Equal(2, slots.Count);
+        Assert.Equal(40, slots[0].X, 1);
+        Assert.Equal(40, slots[0].Y, 1);
+        Assert.Equal(130, slots[0].Width, 1);
+        Assert.Equal(120, slots[0].Height, 1);
+        Assert.Equal(190, slots[1].X, 1);
+        Assert.Equal(130, slots[1].Width, 1);
+    }
+
+    [Fact]
+    public void SavedFrames_KeepTheirOwnPhotoZoneSettings()
+    {
+        var store = new FrameStore(Path.Combine(_tempDir, "frames"));
+        var frameA = new BoothFrame
+        {
+            Id = "frame-a",
+            Name = "A",
+            Slots = [new TemplateSlot { Index = 0, X = 10, Y = 20, Width = 100, Height = 80 }],
+        };
+        var frameB = new BoothFrame
+        {
+            Id = "frame-b",
+            Name = "B",
+            Slots = [new TemplateSlot { Index = 0, X = 30, Y = 40, Width = 200, Height = 150 }],
+        };
+        store.Save(frameA);
+        store.Save(frameB);
+
+        frameA.Slots[0].X = 55;
+        frameA.Slots[0].Width = 120;
+        store.Save(frameA);
+
+        var reloadedA = store.GetById("frame-a");
+        var reloadedB = store.GetById("frame-b");
+        Assert.NotNull(reloadedA);
+        Assert.NotNull(reloadedB);
+        Assert.Equal(55, Assert.Single(reloadedA.Slots).X, 1);
+        Assert.Equal(120, Assert.Single(reloadedA.Slots).Width, 1);
+        Assert.Equal(30, Assert.Single(reloadedB.Slots).X, 1);
+        Assert.Equal(200, Assert.Single(reloadedB.Slots).Width, 1);
     }
 
     [Fact]

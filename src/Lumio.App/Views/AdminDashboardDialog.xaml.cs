@@ -1034,8 +1034,9 @@ public partial class AdminDashboardDialog : Window
                 {
                     Content = content,
                     Style = (Style)FindResource("TouchGlassButton"),
-                    Padding = new Thickness(10, 6, 10, 6),
-                    FontSize = 12,
+                    Padding = new Thickness(14, 8, 14, 8),
+                    MinHeight = 42,
+                    FontSize = 14,
                     Margin = new Thickness(6, 0, 0, 0),
                 };
                 button.Click += (_, _) => handler();
@@ -1071,7 +1072,11 @@ public partial class AdminDashboardDialog : Window
         _selectedFrameId = frameId;
         var copy = _settingsService.Current.Clone();
         copy.SelectedFrameId = frameId;
+        // An explicit choice ("Use" or "Remove frame") must take effect immediately: random frame
+        // selection would otherwise keep putting a frame on every photo after "Remove frame".
+        copy.RandomFrameEnabled = false;
         _settingsService.Update(copy, notify: false);
+        RandomFrameCheckBox.IsChecked = false;
         PopulateFramesList();
     }
 
@@ -1155,8 +1160,8 @@ public partial class AdminDashboardDialog : Window
         FramePreviewCanvas.Children.Clear();
         _frameSlotBorders.Clear();
 
-        var maxPreviewWidth = 600.0;
-        var maxPreviewHeight = 300.0;
+        var maxPreviewWidth = 680.0;
+        var maxPreviewHeight = 340.0;
         _framePreviewScale = Math.Min(
             maxPreviewWidth / Math.Max(1, _editingFrame.Width),
             maxPreviewHeight / Math.Max(1, _editingFrame.Height));
@@ -1238,16 +1243,39 @@ public partial class AdminDashboardDialog : Window
         {
             if (string.IsNullOrWhiteSpace(_editingFrame.ImagePath) || !File.Exists(_editingFrame.ImagePath))
                 return;
-            using var bitmap = SKBitmap.Decode(_editingFrame.ImagePath);
-            if (bitmap is null)
-                return;
-            _editingFrame.Slots = FrameStore.DetectPhotoSlots(bitmap);
+            _editingFrame.Slots = FrameStore.DetectPhotoSlotsFromFile(_editingFrame.ImagePath);
             RebuildFrameEditorPreview(0);
+            FrameEditorStatusText.Text = L.T("Admin.FrameAutoAdjusted");
         }
         catch
         {
             // Keep the current zones if the PNG cannot be read again
         }
+    }
+
+    private void OnResetFrameEditorClick(object sender, RoutedEventArgs e)
+    {
+        if (_editingFrame is null)
+            return;
+
+        var saved = _frameStore.GetById(_editingFrame.Id);
+        if (saved is null)
+            return;
+
+        _editingFrame.Slots = saved.Slots.Select(slot => new TemplateSlot
+        {
+            Index = slot.Index,
+            X = slot.X,
+            Y = slot.Y,
+            Width = slot.Width,
+            Height = slot.Height,
+            CornerRadius = slot.CornerRadius,
+            RotationDegrees = slot.RotationDegrees,
+            BorderWidth = slot.BorderWidth,
+            BorderColorHex = slot.BorderColorHex,
+        }).ToList();
+        RebuildFrameEditorPreview(0);
+        FrameEditorStatusText.Text = L.T("Admin.FrameResetDone");
     }
 
     private void LoadSlidersFromSelectedSlot()

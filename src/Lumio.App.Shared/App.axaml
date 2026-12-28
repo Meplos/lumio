@@ -52,6 +52,16 @@
         <Style Selector="Slider">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         </Style>
+        <!-- Large touch sliders for tablet use (frame photo-zone adjustment) -->
+        <Style Selector="Slider.frame-slider">
+            <Setter Property="MinHeight" Value="52" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Slider.frame-slider /template/ Thumb">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+        </Style>
         <Style Selector="ComboBox">
             <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
             <Setter Property="Foreground" Value="White" />

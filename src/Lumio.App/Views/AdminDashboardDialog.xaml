@@ -646,7 +646,7 @@
 
  <!-- Frame preview & adjustment submenu (opened with "Visualiser") -->
  <Grid x:Name="FrameEditorOverlay" Grid.Row="0" Grid.RowSpan="4" Background="#E6080808" Visibility="Collapsed">
- <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5" CornerRadius="6" Padding="20" MaxWidth="680" MaxHeight="780" HorizontalAlignment="Center" VerticalAlignment="Center">
+ <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5" CornerRadius="6" Padding="20" MaxWidth="760" MaxHeight="800" HorizontalAlignment="Center" VerticalAlignment="Center">
  <ScrollViewer VerticalScrollBarVisibility="Auto">
  <StackPanel>
  <Grid Margin="0,0,0,10">
@@ -654,7 +654,7 @@
  <TextBlock Text="{l:Tr Admin.FramePreviewTitle}" Style="{StaticResource H2}" FontSize="20" />
  <TextBlock x:Name="FrameEditorNameText" Style="{StaticResource Caption}" />
  </StackPanel>
- <Button HorizontalAlignment="Right" VerticalAlignment="Top" Content="{l:Tr Common.Cancel}" Style="{StaticResource TouchGlassButton}" Padding="12,8" Click="OnCloseFrameEditorClick" />
+ <Button HorizontalAlignment="Right" VerticalAlignment="Top" Content="{l:Tr Common.Cancel}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" Click="OnCloseFrameEditorClick" />
  </Grid>
  <TextBlock Text="{l:Tr Admin.FramePreviewHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
  <Border HorizontalAlignment="Center" Background="#202020" CornerRadius="4" Margin="0,0,0,10">
@@ -663,50 +663,51 @@
  <TextBlock Text="{l:Tr Admin.FrameSlotLabel}" Style="{StaticResource Caption}" Margin="0,0,0,4" />
  <ComboBox x:Name="FrameSlotComboBox" Style="{StaticResource TouchComboBox}" Margin="0,0,0,10" SelectionChanged="OnFrameSlotSelectionChanged" />
  <WrapPanel Margin="0,0,0,6">
- <Button Content="{l:Tr Admin.FrameAddZone}" Style="{StaticResource TouchGlassButton}" Padding="10,6" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
- <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" Style="{StaticResource TouchGlassButton}" Padding="10,6" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
- <Button Content="{l:Tr Admin.FrameRedetect}" Style="{StaticResource TouchGlassButton}" Padding="10,6" Margin="0,0,8,6" Click="OnRedetectFrameSlotsClick" />
+ <Button Content="{l:Tr Admin.FrameAddZone}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
+ <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
+ <Button Content="{l:Tr Admin.FrameAutoAdjust}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnRedetectFrameSlotsClick" />
+ <Button Content="{l:Tr Admin.FrameReset}" Style="{StaticResource TouchGlassButton}" MinHeight="42" Padding="14,8" FontSize="15" Margin="0,0,8,6" Click="OnResetFrameEditorClick" />
  </WrapPanel>
 
- <Grid Margin="0,0,0,4">
+ <Grid Margin="0,0,0,6">
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="140" />
  <ColumnDefinition Width="*" />
- <ColumnDefinition Width="64" />
+ <ColumnDefinition Width="72" />
  </Grid.ColumnDefinitions>
  <TextBlock Grid.Column="0" Text="{l:Tr Admin.FramePosX}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
- <Slider Grid.Column="1" x:Name="FrameXSlider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Column="2" x:Name="FrameXValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ <Slider Grid.Column="1" x:Name="FrameXSlider" MinHeight="48" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameXValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" FontSize="16" FontWeight="SemiBold" Foreground="White" />
  </Grid>
- <Grid Margin="0,0,0,4">
+ <Grid Margin="0,0,0,6">
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="140" />
  <ColumnDefinition Width="*" />
- <ColumnDefinition Width="64" />
+ <ColumnDefinition Width="72" />
  </Grid.ColumnDefinitions>
  <TextBlock Grid.Column="0" Text="{l:Tr Admin.FramePosY}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
- <Slider Grid.Column="1" x:Name="FrameYSlider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Column="2" x:Name="FrameYValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ <Slider Grid.Column="1" x:Name="FrameYSlider" MinHeight="48" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameYValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" FontSize="16" FontWeight="SemiBold" Foreground="White" />
  </Grid>
- <Grid Margin="0,0,0,4">
+ <Grid Margin="0,0,0,6">
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="140" />
  <ColumnDefinition Width="*" />
- <ColumnDefinition Width="64" />
+ <ColumnDefinition Width="72" />
  </Grid.ColumnDefinitions>
  <TextBlock Grid.Column="0" Text="{l:Tr Admin.FrameWidth}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
- <Slider Grid.Column="1" x:Name="FrameWidthSlider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Column="2" x:Name="FrameWidthValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ <Slider Grid.Column="1" x:Name="FrameWidthSlider" MinHeight="48" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameWidthValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" FontSize="16" FontWeight="SemiBold" Foreground="White" />
  </Grid>
  <Grid Margin="0,0,0,8">
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="140" />
  <ColumnDefinition Width="*" />
- <ColumnDefinition Width="64" />
+ <ColumnDefinition Width="72" />
  </Grid.ColumnDefinitions>
  <TextBlock Grid.Column="0" Text="{l:Tr Admin.FrameHeight}" VerticalAlignment="Center" Style="{StaticResource Caption}" />
- <Slider Grid.Column="1" x:Name="FrameHeightSlider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Column="2" x:Name="FrameHeightValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" Foreground="White" />
+ <Slider Grid.Column="1" x:Name="FrameHeightSlider" MinHeight="48" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="OnFrameSliderChanged" />
+ <TextBlock Grid.Column="2" x:Name="FrameHeightValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource Caption}" FontSize="16" FontWeight="SemiBold" Foreground="White" />
  </Grid>
  <Grid>
  <TextBlock x:Name="FrameEditorStatusText" VerticalAlignment="Center" Style="{StaticResource Caption}" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" />
