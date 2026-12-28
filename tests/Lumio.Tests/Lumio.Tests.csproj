@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Lumio.Core\Lumio.Core.csproj" />
     <ProjectReference Include="..\..\src\Lumio.Imaging\Lumio.Imaging.csproj" />
     <ProjectReference Include="..\..\src\Lumio.Camera\Lumio.Camera.csproj" />
+    <ProjectReference Include="..\..\src\Lumio.Printing\Lumio.Printing.csproj" />
   </ItemGroup>
 
 </Project>

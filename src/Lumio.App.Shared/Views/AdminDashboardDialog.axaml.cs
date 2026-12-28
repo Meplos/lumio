@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -32,7 +33,7 @@ public sealed record PrinterOptionItem(string DisplayName, string Name)
     public override string ToString() => DisplayName;
 }
 
-public sealed record TemplateOptionItem(string DisplayName, string Id)
+public sealed record SimFaultOption(string DisplayName, SimulatedPrinterFault Fault)
 {
     public override string ToString() => DisplayName;
 }
@@ -58,10 +59,13 @@ public partial class AdminDashboardDialog : UserControl
     private readonly SettingsService _settingsService;
     private readonly EventStorage _storage;
     private readonly SelphyPrintService _printService;
-    private readonly TemplateStore _templateStore;
     private readonly FrameStore _frameStore;
     private readonly LogoStore _logoStore;
     private readonly PrintQuotaService _printQuota;
+    private readonly SimulatedSelphyPrinter _simulatedPrinter;
+    private IReadOnlyList<SimFaultOption> _simFaultOptions = [];
+    private bool _updatingSimFault;
+    private bool _suppressSimWindowAutoOpen;
     private TextBox? _currentFocusedTextBox;
     private UiTimer? _hardwareScanTimer;
     private int _isScanningHardware;
@@ -84,8 +88,7 @@ public partial class AdminDashboardDialog : UserControl
     public AdminDashboardDialog() : this(
         new SettingsService(new SettingsStore()),
         new EventStorage(new SettingsService(new SettingsStore()), TimeProvider.System),
-        new SelphyPrintService(),
-        new TemplateStore())
+        new SelphyPrintService())
     {
     }
 
@@ -93,19 +96,19 @@ public partial class AdminDashboardDialog : UserControl
         SettingsService settingsService,
         EventStorage storage,
         SelphyPrintService? printService = null,
-        TemplateStore? templateStore = null,
         PrintQuotaService? printQuota = null,
         FrameStore? frameStore = null,
-        LogoStore? logoStore = null)
+        LogoStore? logoStore = null,
+        SimulatedSelphyPrinter? simulatedPrinter = null)
     {
         InitializeComponent();
         _settingsService = settingsService;
         _storage = storage;
         _printService = printService ?? new SelphyPrintService();
-        _templateStore = templateStore ?? new TemplateStore();
         _frameStore = frameStore ?? new FrameStore();
         _logoStore = logoStore ?? new LogoStore();
         _printQuota = printQuota ?? new PrintQuotaService();
+        _simulatedPrinter = simulatedPrinter ?? SimulatedSelphyPrinter.Instance;
         _selectedFrameId = _frameStore.GetById(_settingsService.Current.SelectedFrameId, FrameCategory.Classic)?.Id;
         _selectedStripFrameId = _frameStore.GetById(_settingsService.Current.SelectedStripFrameId, FrameCategory.Strip)?.Id;
         var configuredLogo = _settingsService.Current.CustomLogoPath;
@@ -113,12 +116,15 @@ public partial class AdminDashboardDialog : UserControl
             ? configuredLogo
             : _logoStore.GetLogoPath();
         _printQuota.Changed += OnPrintQuotaChanged;
+        _simulatedPrinter.Changed += OnSimulatedPrinterChanged;
+        PopulateSimFaultOptions();
 
         LoadSettings();
         _ = ShowVersionInfoAsync();
         _ = PopulateCameraOptionsAsync();
         PopulateDslrOptions();
         PopulatePrinterOptions();
+        UpdateSimulatedPrinterUi();
         PopulateFramesList();
         PopulateBrandingOptions();
         PopulateUsbDrives();
@@ -128,6 +134,7 @@ public partial class AdminDashboardDialog : UserControl
             _hardwareScanTimer?.Stop();
             _hardwareScanTimer = null;
             _printQuota.Changed -= OnPrintQuotaChanged;
+            _simulatedPrinter.Changed -= OnSimulatedPrinterChanged;
             DisposeFrameBitmaps();
             DisposeLogoBitmap();
         };
@@ -286,7 +293,9 @@ public partial class AdminDashboardDialog : UserControl
 
             foreach (var p in installed)
             {
-                var label = p.IsSelphy ? $"🖨️ {p.Name}{L.T("Printer.SelphySuffix")}" : $"🖨️ {p.Name}";
+                var label = SimulatedSelphyPrinter.IsSimulatedPrinter(p.Name)
+                    ? $"🧪 {p.Name}"
+                    : p.IsSelphy ? $"🖨️ {p.Name}{L.T("Printer.SelphySuffix")}" : $"🖨️ {p.Name}";
                 if (p.IsDefault) label += L.T("Printer.DefaultSuffix");
                 options.Add(new PrinterOptionItem(label, p.Name));
             }
@@ -309,7 +318,15 @@ public partial class AdminDashboardDialog : UserControl
                            ?? options.FirstOrDefault(o => o.DisplayName.Contains("Selphy", StringComparison.OrdinalIgnoreCase))
                            ?? options.FirstOrDefault();
 
-            PrinterComboBox.SelectedItem = selected;
+            _suppressSimWindowAutoOpen = true;
+            try
+            {
+                PrinterComboBox.SelectedItem = selected;
+            }
+            finally
+            {
+                _suppressSimWindowAutoOpen = false;
+            }
         }
         catch (Exception ex)
         {
@@ -513,7 +530,6 @@ public partial class AdminDashboardDialog : UserControl
         copy.ReviewSeconds = (int)(ReviewUpDown.Value ?? 12);
         copy.EnableSinglePhoto = ModeSingleCheckBox.IsChecked ?? true;
         copy.EnableDoubleStrip = ModeDoubleStripCheckBox.IsChecked ?? true;
-        copy.EnableQuad = false;
         copy.EnableGif = ModeGifCheckBox.IsChecked ?? false;
         copy.EnableBoomerang = ModeBoomerangCheckBox.IsChecked ?? false;
         copy.EnableVideoMessages = ModeVideoCheckBox.IsChecked ?? false;
@@ -847,6 +863,146 @@ public partial class AdminDashboardDialog : UserControl
         UpdateQuotaStatus();
         QuotaResetStatusText.Text = L.T("Admin.QuotaResetDone");
         QuotaResetStatusText.IsVisible = true;
+    }
+
+    // ==================== SIMULATED PRINTER ====================
+
+    private void PopulateSimFaultOptions()
+    {
+        _simFaultOptions =
+        [
+            new(L.T("Admin.SimFaultNone"), SimulatedPrinterFault.None),
+            new(L.T("Admin.SimFaultOffline"), SimulatedPrinterFault.Offline),
+            new(L.T("Admin.SimFaultPaperJam"), SimulatedPrinterFault.PaperJam),
+            new(L.T("Admin.SimFaultCoverOpen"), SimulatedPrinterFault.CoverOpen),
+        ];
+        _updatingSimFault = true;
+        SimFaultComboBox.ItemsSource = _simFaultOptions;
+        SimFaultComboBox.SelectedIndex = 0;
+        _updatingSimFault = false;
+    }
+
+    private void OnSimulatedPrinterChanged(object? sender, EventArgs e) =>
+        global::Avalonia.Threading.Dispatcher.UIThread.Post(UpdateSimulatedPrinterUi);
+
+    private void OnPrinterSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        UpdateSimulatedPrinterUi();
+        if (!_suppressSimWindowAutoOpen
+            && PrinterComboBox.SelectedItem is PrinterOptionItem selected
+            && SimulatedSelphyPrinter.IsSimulatedPrinter(selected.Name))
+        {
+            OpenSimulatedPrinterWindow();
+        }
+    }
+
+    private void OpenSimulatedPrinterWindow()
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+            return;
+        SimulatedPrinterWindow.ShowSingleton(_simulatedPrinter, TopLevel.GetTopLevel(this) as Window);
+    }
+
+    private void OnSimOpenWindowClick(object? sender, RoutedEventArgs e) => OpenSimulatedPrinterWindow();
+
+    private void UpdateSimulatedPrinterUi()
+    {
+        if (SimStatusText is null || SimPrinterPanel is null)
+            return;
+
+        var selected = PrinterComboBox.SelectedItem as PrinterOptionItem;
+        SimPrinterPanel.IsVisible = SimulatedSelphyPrinter.IsSimulatedPrinter(selected?.Name);
+        if (SimOpenWindowButton is not null)
+        {
+            SimOpenWindowButton.IsVisible =
+                Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
+        }
+
+        var status = _simulatedPrinter.GetStatus();
+        SimPaperBar.Maximum = SimulatedSelphyPrinter.PaperCapacity;
+        SimPaperBar.Value = status.PaperRemaining;
+        SimInkBar.Maximum = SimulatedSelphyPrinter.InkCapacity;
+        SimInkBar.Value = status.InkRemaining;
+        SimPaperText.Text = L.F("Admin.SimPaper", status.PaperRemaining, SimulatedSelphyPrinter.PaperCapacity);
+        SimInkText.Text = L.F("Admin.SimInk", status.InkRemaining, SimulatedSelphyPrinter.InkCapacity);
+        SimTotalText.Text = L.F("Admin.SimTotal", status.TotalPrinted);
+        SimStatusText.Text = L.F("Admin.SimStatus", SimulatedPrinterStatusLabel(status));
+
+        var expectedFault = _simFaultOptions.FirstOrDefault(option => option.Fault == status.Fault);
+        if (expectedFault is not null && !Equals(SimFaultComboBox.SelectedItem, expectedFault))
+        {
+            _updatingSimFault = true;
+            SimFaultComboBox.SelectedItem = expectedFault;
+            _updatingSimFault = false;
+        }
+    }
+
+    private string SimulatedPrinterStatusLabel(SimulatedPrinterStatus status)
+    {
+        if (status.IsPrinting)
+            return L.T("Print.Printing");
+        if (status.Fault == SimulatedPrinterFault.Offline)
+            return L.T("Admin.SimStatusOffline");
+        if (status.Fault == SimulatedPrinterFault.PaperJam)
+            return L.T("Admin.SimStatusPaperJam");
+        if (status.Fault == SimulatedPrinterFault.CoverOpen)
+            return L.T("Admin.SimStatusCoverOpen");
+        if (status.PaperRemaining <= 0)
+            return L.T("Admin.SimStatusNoPaper");
+        if (status.InkRemaining <= 0)
+            return L.T("Admin.SimStatusNoInk");
+        return L.T("Admin.SimStatusReady");
+    }
+
+    private void ShowSimMessage(string message)
+    {
+        if (SimMessageText is null)
+            return;
+        SimMessageText.Text = message;
+        SimMessageText.IsVisible = !string.IsNullOrEmpty(message);
+    }
+
+    private void OnSimFaultSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_updatingSimFault)
+            return;
+        if (SimFaultComboBox.SelectedItem is SimFaultOption option)
+        {
+            _simulatedPrinter.SetFault(option.Fault);
+            ShowSimMessage(string.Empty);
+        }
+    }
+
+    private void OnSimRefillPaperClick(object? sender, RoutedEventArgs e)
+    {
+        _simulatedPrinter.RefillPaper();
+        ShowSimMessage(L.T("Admin.SimPaperRefilled"));
+    }
+
+    private void OnSimRefillInkClick(object? sender, RoutedEventArgs e)
+    {
+        _simulatedPrinter.RefillInk();
+        ShowSimMessage(L.T("Admin.SimInkRefilled"));
+    }
+
+    private void OnSimResetClick(object? sender, RoutedEventArgs e)
+    {
+        _simulatedPrinter.Reset();
+        ShowSimMessage(L.T("Admin.SimResetDone"));
+    }
+
+    private void OnSimOpenPrintsClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(_simulatedPrinter.PrintsDirectory);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = _simulatedPrinter.PrintsDirectory,
+                UseShellExecute = true,
+            });
+        }
+        catch { }
     }
 
     // ==================== PNG FRAMES ====================

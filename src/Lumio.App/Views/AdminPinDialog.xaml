@@ -3,20 +3,26 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:l="clr-namespace:Lumio.App"
  Title="{l:Tr Pin.TitleShort}"
- Width="420"
- SizeToContent="Height"
  WindowStartupLocation="CenterOwner"
  WindowStyle="None"
  AllowsTransparency="True"
  Background="Transparent"
  ResizeMode="NoResize"
- ShowInTaskbar="False">
+ ShowInTaskbar="False"
+ SourceInitialized="OnSourceInitialized"
+ PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
+ PreviewKeyDown="OnPreviewKeyDown">
 
- <Border Background="{StaticResource SurfaceBrush}"
- BorderBrush="{StaticResource BorderBrush}"
+ <Grid Background="#CC000000">
+ <Border x:Name="DialogCard"
+ Background="{StaticResource SurfaceBrush}"
+ BorderBrush="{StaticResource AccentBrush}"
  BorderThickness="2"
- CornerRadius="6"
- Padding="24,20">
+ CornerRadius="12"
+ Padding="30,24"
+ HorizontalAlignment="Center"
+ VerticalAlignment="Center"
+ MinWidth="420">
  <Border.Effect>
  <DropShadowEffect Color="Black" BlurRadius="40" ShadowDepth="10" Opacity="0.8" />
  </Border.Effect>
@@ -34,7 +40,7 @@
  Style="{StaticResource CircularIconButton}"
  Width="40" Height="40"
  Click="OnCloseClick">
- <TextBlock Text="" FontFamily="{StaticResource SymbolFont}" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="✕" FontFamily="{StaticResource SymbolFont}" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" />
  </Button>
 
  <!-- Title & Subtitle -->
@@ -47,14 +53,14 @@
  <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,16">
  <TextBlock x:Name="PinDisplayText"
  Text="••••"
- FontSize="36"
+ FontSize="40"
  FontFamily="{StaticResource DisplayFont}"
- FontWeight="Bold"
+ FontWeight="ExtraBold"
  Foreground="{StaticResource AccentBrush}"
  HorizontalAlignment="Center" />
  <TextBlock x:Name="ErrorMessageText"
  Text=""
- FontSize="14"
+ FontSize="16"
  FontFamily="{StaticResource DisplayFont}"
  Foreground="{StaticResource DangerBrush}"
  HorizontalAlignment="Center"
@@ -90,9 +96,7 @@
 
  <Button Grid.Row="3" Grid.Column="0" Content="C" Style="{StaticResource PinPadButton}" Click="OnClearClick" Foreground="{StaticResource DangerBrush}" />
  <Button Grid.Row="3" Grid.Column="1" Content="0" Style="{StaticResource PinPadButton}" Click="OnDigitClick" />
- <Button Grid.Row="3" Grid.Column="2" Style="{StaticResource PinPadButton}" Click="OnBackspaceClick">
- <TextBlock Text="" FontFamily="{StaticResource SymbolFont}" FontSize="24" Foreground="{StaticResource WarningBrush}" />
- </Button>
+ <Button Grid.Row="3" Grid.Column="2" Content="⌫" Style="{StaticResource PinPadButton}" Click="OnBackspaceClick" FontFamily="{StaticResource SymbolFont}" />
  </Grid>
 
  <!-- Actions footer info -->
@@ -105,4 +109,5 @@
  Margin="0,15,0,0" />
  </Grid>
  </Border>
+ </Grid>
 </Window>

@@ -62,6 +62,13 @@ internal static class IosNetworkPrinters
         return IppPrintClient.PrintJpegAsync(uri, jpeg, copies, borderless, cancellationToken);
     }
 
+    public static async Task<PrinterStatus> GetPrinterStatusAsync(string? printerName, CancellationToken cancellationToken)
+    {
+        if (printerName is not null && Printers.TryGetValue(printerName, out var uri))
+            return await IppPrintClient.GetPrinterStatusAsync(uri, cancellationToken).ConfigureAwait(false);
+        return new PrinterStatus(PrinterStatusKind.Unavailable, "Printer not found in WLAN");
+    }
+
 #pragma warning disable CA1422
     private static void OnResolved(NSNetService service)
     {

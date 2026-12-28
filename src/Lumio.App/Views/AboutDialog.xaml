@@ -47,7 +47,7 @@
                         HorizontalAlignment="Center"
                         Margin="0,0,0,12">
                     <Border.Effect>
-                        <DropShadowEffect Color="#D4AF37" BlurRadius="25" ShadowDepth="0" Opacity="0.6" />
+                        <DropShadowEffect Color="#FFD700" BlurRadius="25" ShadowDepth="0" Opacity="0.6" />
                     </Border.Effect>
                     <Image Source="pack://application:,,,/Lumio;component/Assets/logo_round.png" Stretch="Uniform" />
                 </Border>

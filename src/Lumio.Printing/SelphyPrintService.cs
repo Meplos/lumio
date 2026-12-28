@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
@@ -32,6 +33,9 @@ public sealed class SelphyPrintService
     public static Func<byte[], string?, int, bool, CancellationToken, Task>? CustomPrintHandler { get; set; }
     public static Func<IReadOnlyList<PrinterDeviceInfo>>? CustomPrinterDiscovery { get; set; }
 
+    /// <summary>Optional platform status hook (e.g. IPP printers on Android/iOS).</summary>
+    public static Func<string?, CancellationToken, Task<PrinterStatus>>? CustomPrinterStatusProvider { get; set; }
+
     /// <summary>
     /// Spooler / CUPS printers plus IPP printers found in the network (listed with a " (WLAN)" suffix and printed
     /// directly via IPP, without a printer driver).
@@ -39,16 +43,25 @@ public sealed class SelphyPrintService
     public static IReadOnlyList<PrinterDeviceInfo> GetInstalledPrinters(bool forceRefresh = false)
     {
         if (CustomPrinterDiscovery?.Invoke() is { } customList)
-            return customList;
+            return WithSimulatedPrinter(customList);
 
         var network = NetworkPrinterDiscovery.GetPrinters().Keys
             .Select(name => new PrinterDeviceInfo(name, IsSelphyName(name), false));
-        return GetSystemPrinters(forceRefresh)
+        var printers = GetSystemPrinters(forceRefresh)
             .Concat(network)
             .OrderByDescending(p => p.IsSelphy)
             .ThenByDescending(p => p.IsDefault)
-            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        return WithSimulatedPrinter(printers);
+    }
+
+    /// <summary>Adds the built-in virtual Selphy last, so a real installed/network Selphy always comes first.</summary>
+    private static IReadOnlyList<PrinterDeviceInfo> WithSimulatedPrinter(IEnumerable<PrinterDeviceInfo> printers)
+    {
+        var list = printers.ToList();
+        if (!list.Any(p => SimulatedSelphyPrinter.IsSimulatedPrinter(p.Name)))
+            list.Add(new PrinterDeviceInfo(SimulatedSelphyPrinter.PrinterName, true, false));
+        return list;
     }
 
     private static IReadOnlyList<PrinterDeviceInfo> GetSystemPrinters(bool forceRefresh)
@@ -195,6 +208,144 @@ public sealed class SelphyPrintService
         return printers.FirstOrDefault(p => p.IsSelphy)?.Name ?? printers.FirstOrDefault(p => p.IsDefault)?.Name;
     }
 
+    /// <summary>
+    /// Asks the driver/printer for its real state. Returns <see cref="PrinterStatusKind.Unknown"/> when the
+    /// platform cannot expose a reliable state instead of guessing that the paper tray is empty.
+    /// </summary>
+    public async Task<PrinterStatus> GetPrinterStatusAsync(string? printerName = null, CancellationToken cancellationToken = default)
+    {
+        var target = !string.IsNullOrWhiteSpace(printerName) ? printerName : AutoDetectSelphyPrinter();
+        if (CustomPrinterStatusProvider is not null)
+            return await CustomPrinterStatusProvider(target, cancellationToken).ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(target))
+            return new PrinterStatus(PrinterStatusKind.Unavailable, "No printer");
+
+        if (SimulatedSelphyPrinter.IsSimulatedPrinter(target))
+        {
+            var simulated = SimulatedSelphyPrinter.Instance.GetStatus();
+            return simulated.Fault switch
+            {
+                SimulatedPrinterFault.Offline or SimulatedPrinterFault.CoverOpen =>
+                    new PrinterStatus(PrinterStatusKind.Unavailable, simulated.Fault.ToString()),
+                SimulatedPrinterFault.PaperJam => new PrinterStatus(PrinterStatusKind.PaperJam),
+                _ when simulated.PaperRemaining <= 0 => new PrinterStatus(PrinterStatusKind.PaperOut),
+                _ when simulated.InkRemaining <= 0 => new PrinterStatus(PrinterStatusKind.Unavailable, "Ink empty"),
+                _ => PrinterStatus.Ready,
+            };
+        }
+
+        if (target.EndsWith(NetworkPrinterDiscovery.NameSuffix, StringComparison.Ordinal)
+            && !NetworkPrinterDiscovery.TryGetUri(target, out _))
+            return new PrinterStatus(PrinterStatusKind.Unavailable, "Printer not found in network");
+
+        if (NetworkPrinterDiscovery.TryGetUri(target, out var ippUri))
+            return await IppPrintClient.GetPrinterStatusAsync(ippUri, cancellationToken).ConfigureAwait(false);
+
+        if (OperatingSystem.IsWindows())
+            return await ProbeWindowsPrinterStatusAsync(target, cancellationToken).ConfigureAwait(false);
+
+        return await GetCupsPrinterStatusAsync(target, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<PrinterStatus> ProbeWindowsPrinterStatusAsync(string targetPrinter, CancellationToken cancellationToken)
+    {
+#if WINDOWS || NET10_0_WINDOWS10_0_19041_0
+        return await Task.Run(() => GetWindowsPrinterStatus(targetPrinter), cancellationToken).ConfigureAwait(false);
+#else
+        await Task.CompletedTask;
+        return PrinterStatus.Unknown;
+#endif
+    }
+
+#if WINDOWS || NET10_0_WINDOWS10_0_19041_0
+    private static PrinterStatus GetWindowsPrinterStatus(string targetPrinter)
+    {
+        try
+        {
+            using var server = new LocalPrintServer();
+            using var queue = server.GetPrintQueue(targetPrinter);
+            queue.Refresh();
+            var status = queue.QueueStatus;
+
+            if (queue.IsOutOfPaper || status.HasFlag(PrintQueueStatus.PaperOut))
+                return new PrinterStatus(PrinterStatusKind.PaperOut);
+            if (queue.IsPaperJammed || status.HasFlag(PrintQueueStatus.PaperJam) || status.HasFlag(PrintQueueStatus.PaperProblem))
+                return new PrinterStatus(PrinterStatusKind.PaperJam);
+            if (queue.IsOffline || queue.IsInError || queue.IsPaused || queue.IsPendingDeletion || queue.IsServerUnknown || queue.IsDoorOpened)
+                return new PrinterStatus(PrinterStatusKind.Unavailable);
+            if (status.HasFlag(PrintQueueStatus.Offline) || status.HasFlag(PrintQueueStatus.Error)
+                || status.HasFlag(PrintQueueStatus.UserIntervention) || status.HasFlag(PrintQueueStatus.Paused)
+                || status.HasFlag(PrintQueueStatus.PendingDeletion) || status.HasFlag(PrintQueueStatus.ServerUnknown)
+                || status.HasFlag(PrintQueueStatus.DoorOpen))
+                return new PrinterStatus(PrinterStatusKind.Unavailable);
+            // Only NOT_AVAILABLE means the driver does not expose state at all; do not fake paper-out then.
+            if (status == PrintQueueStatus.NotAvailable)
+                return PrinterStatus.Unknown;
+            return PrinterStatus.Ready;
+        }
+        catch
+        {
+            return new PrinterStatus(PrinterStatusKind.Unavailable);
+        }
+    }
+#endif
+
+    private static async Task<PrinterStatus> GetCupsPrinterStatusAsync(string targetPrinter, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var safeName = targetPrinter.Replace("\"", "\\\"", StringComparison.Ordinal);
+            using var proc = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "lpstat",
+                    Arguments = $"-p \"{safeName}\"",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                },
+            };
+            if (!proc.Start())
+                return PrinterStatus.Unknown;
+
+            var outputTask = proc.StandardOutput.ReadToEndAsync(cancellationToken);
+            var errorTask = proc.StandardError.ReadToEndAsync(cancellationToken);
+            await proc.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            var text = (await outputTask.ConfigureAwait(false)) + "\n" + (await errorTask.ConfigureAwait(false));
+            return ParseCupsStatus(text, proc.ExitCode);
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        {
+            // lpstat/CUPS not available: state is not exposed, don't claim to know it.
+            return PrinterStatus.Unknown;
+        }
+        catch (OperationCanceledException)
+        {
+            return PrinterStatus.Unknown;
+        }
+    }
+
+    /// <summary>Parses the output of <c>lpstat -p &lt;printer&gt;</c> when the spooler reports a state.</summary>
+    public static PrinterStatus ParseCupsStatus(string output, int exitCode)
+    {
+        var text = (output ?? string.Empty).ToLowerInvariant();
+        if (text.Contains("out of paper") || text.Contains("no paper")
+            || text.Contains("media empty") || text.Contains("paper empty"))
+            return new PrinterStatus(PrinterStatusKind.PaperOut);
+        if (text.Contains("paper jam") || text.Contains("jammed"))
+            return new PrinterStatus(PrinterStatusKind.PaperJam);
+        if (text.Contains("disabled") || text.Contains("offline") || text.Contains("not available")
+            || text.Contains("unable to") || text.Contains("paused") || text.Contains("stopped")
+            || text.Contains("unknown printer") || text.Contains("does not exist") || text.Contains("no destination"))
+            return new PrinterStatus(PrinterStatusKind.Unavailable);
+        if (exitCode == 0 && (text.Contains(" is idle") || text.Contains(" now printing") || text.Contains(" enabled")))
+            return PrinterStatus.Ready;
+        return PrinterStatus.Unknown;
+    }
+
     /// <param name="borderless">
     /// Fill the whole 100x148 mm card edge to edge (the picture is cropped minimally to the card's aspect ratio);
     /// otherwise the complete picture is fitted into the printable area.
@@ -208,6 +359,12 @@ public sealed class SelphyPrintService
         if (string.IsNullOrWhiteSpace(targetPrinter))
         {
             throw new InvalidOperationException(Lumio.Core.Localization.L.T("Print.NoPrinter"));
+        }
+
+        if (SimulatedSelphyPrinter.IsSimulatedPrinter(targetPrinter))
+        {
+            await SimulatedSelphyPrinter.Instance.PrintPhotoAsync(jpegData, copies, borderless, cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         if (CustomPrintHandler is not null)

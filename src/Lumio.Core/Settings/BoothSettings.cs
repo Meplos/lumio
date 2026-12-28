@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Lumio.Core.Camera;
 
 namespace Lumio.Core.Settings;
@@ -151,9 +150,6 @@ public sealed class BoothSettings
     public bool EnableSinglePhoto { get; set; } = true;
     public bool EnableDoubleStrip { get; set; } = true;
 
-    /// <summary>Legacy "4 photos" mode, no longer offered or persisted.</summary>
-    [JsonIgnore]
-    public bool EnableQuad { get; set; } = false;
     public bool EnableGif { get; set; } = false;
     public bool EnableBoomerang { get; set; } = false;
 
@@ -203,7 +199,6 @@ public sealed class BoothSettings
         CustomLogoPath = string.IsNullOrWhiteSpace(CustomLogoPath) ? null : CustomLogoPath.Trim();
         if (CustomLogoPath is null)
             EmbedLogoOnPhotos = false;
-        EnableQuad = false;
         if (string.IsNullOrWhiteSpace(EventName))
             EventName = Lumio.Core.Localization.L.T("Settings.DefaultEventName");
 
@@ -244,7 +239,6 @@ public sealed class BoothSettings
     {
         Lumio.Core.Session.BoothMode.SinglePhoto => EnableSinglePhoto,
         Lumio.Core.Session.BoothMode.CollageStrip => EnableDoubleStrip,
-        Lumio.Core.Session.BoothMode.CollageQuad => EnableQuad,
         Lumio.Core.Session.BoothMode.Gif => EnableGif,
         Lumio.Core.Session.BoothMode.Boomerang => EnableBoomerang,
         Lumio.Core.Session.BoothMode.VideoMessage => EnableVideoMessages,
@@ -257,7 +251,6 @@ public sealed class BoothSettings
         {
             case Lumio.Core.Session.BoothMode.SinglePhoto: EnableSinglePhoto = enabled; break;
             case Lumio.Core.Session.BoothMode.CollageStrip: EnableDoubleStrip = enabled; break;
-            case Lumio.Core.Session.BoothMode.CollageQuad: EnableQuad = enabled; break;
             case Lumio.Core.Session.BoothMode.Gif: EnableGif = enabled; break;
             case Lumio.Core.Session.BoothMode.Boomerang: EnableBoomerang = enabled; break;
             case Lumio.Core.Session.BoothMode.VideoMessage: EnableVideoMessages = enabled; break;

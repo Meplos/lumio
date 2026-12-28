@@ -99,6 +99,7 @@ public class MainActivity : AvaloniaMainActivity
         AndroidNetworkPrinters.Start(this);
         Lumio.Printing.SelphyPrintService.CustomPrinterDiscovery = AndroidNetworkPrinters.GetPrinters;
         Lumio.Printing.SelphyPrintService.CustomPrintHandler = AndroidNetworkPrinters.PrintAsync;
+        Lumio.Printing.SelphyPrintService.CustomPrinterStatusProvider = AndroidNetworkPrinters.GetPrinterStatusAsync;
 
         // Video messages: record sound from the camera's USB audio (UAC) or the phone microphone and encode MP4
         VideoRecorder.CustomAudioCapture = wavPath => AndroidAudioCapture.Start(this, wavPath);

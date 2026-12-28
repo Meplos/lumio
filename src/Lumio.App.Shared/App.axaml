@@ -3,25 +3,25 @@
               x:Class="Lumio.App.Avalonia.App"
               RequestedThemeVariant="Dark">
     <Application.Resources>
-        <!-- Design Tokens: deep black & luminous gold -->
+        <!-- Design Tokens: deep black & vivid luminous gold -->
         <FontFamily x:Key="DisplayFont">avares://Lumio.App.Shared/Assets/Fonts#Outfit</FontFamily>
-        <SolidColorBrush x:Key="BackgroundBrush" Color="#030303" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#080808" />
-        <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#11100C" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#4A3A16" />
-        <SolidColorBrush x:Key="GlassBorderBrush" Color="#66F5C542" />
-        <SolidColorBrush x:Key="GlassBrush" Color="#E6080806" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#F5C542" />
-        <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FFE680" />
-        <SolidColorBrush x:Key="SuccessBrush" Color="#F5C542" />
+        <SolidColorBrush x:Key="BackgroundBrush" Color="#000000" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#050505" />
+        <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#0D0B06" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#9A7412" />
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#CCFFD700" />
+        <SolidColorBrush x:Key="GlassBrush" Color="#E6000000" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#FFD700" />
+        <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FFE45C" />
+        <SolidColorBrush x:Key="SuccessBrush" Color="#FFD700" />
         <SolidColorBrush x:Key="DangerBrush" Color="#E05A55" />
         <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#D6CBB0" />
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFE9A8" />
 
         <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Color="#C9921A" Offset="0.0" />
-            <GradientStop Color="#F5C542" Offset="0.5" />
-            <GradientStop Color="#FFE999" Offset="1.0" />
+            <GradientStop Color="#E0A400" Offset="0.0" />
+            <GradientStop Color="#FFD700" Offset="0.5" />
+            <GradientStop Color="#FFF3A0" Offset="1.0" />
         </LinearGradientBrush>
 
         <!-- Avalonia 12 draws a blue line under the selected tab; the gradient tab already marks it -->
@@ -37,11 +37,11 @@
         </Style>
         <Style Selector="TextBox">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="18" />
         </Style>
         <Style Selector="CheckBox">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="18" />
         </Style>
         <Style Selector="RadioButton">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
@@ -70,8 +70,8 @@
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="MinHeight" Value="46" />
         </Style>
         <Style Selector="ComboBox:pointerover /template/ Border#Background">
             <Setter Property="Background" Value="#24200F" />

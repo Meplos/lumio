@@ -194,17 +194,6 @@ public sealed class LocalizerTests : IDisposable
         Assert.Equal("Hochzeit Anna & Tom", service.Current.EventName);
     }
 
-    [Fact]
-    public void SavedBuiltInLayouts_ShowTheirNameInTheCurrentLanguage()
-    {
-        Localizer.Instance.Apply("de");
-        var store = new Lumio.Imaging.TemplateStore(Path.Combine(_folder, "templates"));
-        Assert.Contains(store.GetAllTemplates(), t => t.Name == "10x15 Collage (4er Raster)");
-
-        Localizer.Instance.Apply("en");
-        Assert.Contains(store.GetAllTemplates(), t => t.Name == "4x6 collage (2x2 grid)");
-    }
-
     private static Dictionary<string, string> ReadStrings(string code)
     {
         using var stream = typeof(Localizer).Assembly.GetManifestResourceStream($"Lumio.Core.Localization.{code}.json")!;

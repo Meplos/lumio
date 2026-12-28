@@ -9,8 +9,8 @@
     <!-- ==== Primary Large Touch Button ==== -->
     <Style x:Key="TouchActionButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="28" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="#0B0A08" />
         <Setter Property="Background" Value="{StaticResource AccentGradientBrush}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -42,12 +42,12 @@
     <!-- ==== Secondary Glass Button ==== -->
     <Style x:Key="TouchGlassButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="19" />
-        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="21" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="#080806" />
         <Setter Property="BorderBrush" Value="{StaticResource GlassBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderThickness" Value="2" />
         <Setter Property="Padding" Value="22,14" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">

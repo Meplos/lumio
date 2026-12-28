@@ -115,8 +115,8 @@ public sealed class SimulatedCamera : ICameraService
 
 internal static class TestPattern
 {
-    private static readonly SKColor Accent = new(212, 175, 55);
-    private static readonly SKColor AccentWarm = new(150, 112, 34);
+    private static readonly SKColor Accent = new(255, 215, 0);
+    private static readonly SKColor AccentWarm = new(200, 148, 0);
 
     public static void Draw(SKCanvas canvas, int width, int height, TimeSpan time)
     {

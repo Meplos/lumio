@@ -9,6 +9,7 @@ public partial class AdminPinDialog : UserControl
 {
     private readonly string _expectedPin;
     private readonly StringBuilder _enteredPin = new();
+    private bool _completed;
 
     public bool IsAuthenticated { get; private set; }
     public event Action<bool>? Completed;
@@ -61,8 +62,7 @@ public partial class AdminPinDialog : UserControl
     {
         if (_enteredPin.ToString() == _expectedPin)
         {
-            IsAuthenticated = true;
-            Completed?.Invoke(true);
+            Complete(true);
         }
         else
         {
@@ -77,16 +77,28 @@ public partial class AdminPinDialog : UserControl
         PinDisplayText.Text = _enteredPin.Length == 0 ? "••••" : new string('•', _enteredPin.Length);
     }
 
+    private void Complete(bool authenticated)
+    {
+        if (_completed)
+            return;
+        _completed = true;
+        IsAuthenticated = authenticated;
+        Completed?.Invoke(authenticated);
+    }
+
+    /// <summary>Closes the PIN prompt without authenticating (e.g. tap outside, close or Escape).</summary>
+    public void Cancel() => Complete(false);
+
     private void OnCloseClick(object? sender, RoutedEventArgs e)
     {
-        Completed?.Invoke(false);
+        Cancel();
     }
 
     private void OnControlKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
-            Completed?.Invoke(false);
+            Cancel();
             e.Handled = true;
         }
     }

@@ -394,11 +394,43 @@
  <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
  <StackPanel Spacing="10">
  <TextBlock Text="{l:Tr Admin.PrinterSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <ComboBox x:Name="PrinterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <ComboBox x:Name="PrinterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" SelectionChanged="OnPrinterSelectionChanged" />
  <TextBlock Text="{l:Tr Admin.WlanHint}"
+ TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.SimSelectHint}"
  TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
  <CheckBox x:Name="AutoPrintCheckBox" Content="{l:Tr Admin.AutoPrint}" Margin="0,4,0,0" />
  <CheckBox x:Name="BorderlessPrintCheckBox" Content="{l:Tr Admin.Borderless}" />
+ </StackPanel>
+ </Border>
+
+ <!-- Simulated Selphy -->
+ <Border x:Name="SimPrinterPanel" IsVisible="False" Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <StackPanel Spacing="8">
+ <TextBlock Text="{l:Tr Admin.SimSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.SimHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="SimStatusText" FontSize="16" FontWeight="SemiBold" Foreground="White" />
+ <StackPanel Spacing="4">
+ <TextBlock x:Name="SimPaperText" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <ProgressBar x:Name="SimPaperBar" Minimum="0" Maximum="108" Height="8" Foreground="{StaticResource AccentOrangeBrush}" />
+ </StackPanel>
+ <StackPanel Spacing="4">
+ <TextBlock x:Name="SimInkText" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <ProgressBar x:Name="SimInkBar" Minimum="0" Maximum="108" Height="8" Foreground="{StaticResource AccentOrangeBrush}" />
+ </StackPanel>
+ <TextBlock x:Name="SimTotalText" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <StackPanel Spacing="4">
+ <TextBlock Text="{l:Tr Admin.SimFaultLabel}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <ComboBox x:Name="SimFaultComboBox" HorizontalAlignment="Stretch" CornerRadius="6" SelectionChanged="OnSimFaultSelectionChanged" />
+ </StackPanel>
+ <WrapPanel>
+ <Button x:Name="SimOpenWindowButton" Content="{l:Tr Admin.SimLaunchWindow}" CornerRadius="6" Padding="12,8" Margin="0,0,8,6" Background="{StaticResource AccentGradientBrush}" Foreground="Black" FontWeight="Bold" Click="OnSimOpenWindowClick" />
+ <Button Content="{l:Tr Admin.SimRefillPaper}" CornerRadius="6" Padding="12,8" Margin="0,0,8,6" Click="OnSimRefillPaperClick" />
+ <Button Content="{l:Tr Admin.SimRefillInk}" CornerRadius="6" Padding="12,8" Margin="0,0,8,6" Click="OnSimRefillInkClick" />
+ <Button Content="{l:Tr Admin.SimOpenPrints}" CornerRadius="6" Padding="12,8" Margin="0,0,8,6" Click="OnSimOpenPrintsClick" />
+ <Button Content="{l:Tr Admin.SimReset}" CornerRadius="6" Padding="12,8" Margin="0,0,8,6" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnSimResetClick" />
+ </WrapPanel>
+ <TextBlock x:Name="SimMessageText" Text="" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
  </StackPanel>
  </Border>
 

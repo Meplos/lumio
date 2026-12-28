@@ -71,6 +71,22 @@ internal static class AndroidNetworkPrinters
         return IppPrintClient.PrintJpegAsync(uri, jpeg, copies, borderless, cancellationToken);
     }
 
+    public static async Task<PrinterStatus> GetPrinterStatusAsync(string? printerName, CancellationToken cancellationToken)
+    {
+        if (printerName is not null && AndroidUsbPrinters.IsUsbPrinterName(printerName))
+        {
+            var attached = _context is not null && AndroidUsbPrinters.GetPrinters(_context).Any(p => p.Name == printerName);
+            return attached
+                ? PrinterStatus.Unknown // IPP-over-USB status is only queried with an open USB session
+                : new PrinterStatus(PrinterStatusKind.Unavailable, "USB printer not connected");
+        }
+
+        if (printerName is not null && Printers.TryGetValue(printerName, out var uri))
+            return await IppPrintClient.GetPrinterStatusAsync(uri, cancellationToken).ConfigureAwait(false);
+
+        return new PrinterStatus(PrinterStatusKind.Unavailable, "Printer not found in WLAN");
+    }
+
     // Older Android versions resolve only one service at a time
     private static void ResolveNext()
     {

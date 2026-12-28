@@ -31,6 +31,7 @@ public partial class AppDelegate : AvaloniaAppDelegate<Lumio.App.Avalonia.App>
         IosNetworkPrinters.Start();
         Lumio.Printing.SelphyPrintService.CustomPrinterDiscovery = IosNetworkPrinters.GetPrinters;
         Lumio.Printing.SelphyPrintService.CustomPrintHandler = IosNetworkPrinters.PrintAsync;
+        Lumio.Printing.SelphyPrintService.CustomPrinterStatusProvider = IosNetworkPrinters.GetPrinterStatusAsync;
 
         // Kiosk: the screen must not dim or lock during the event
         UIApplication.SharedApplication.IdleTimerDisabled = true;

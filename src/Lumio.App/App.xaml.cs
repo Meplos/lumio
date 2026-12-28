@@ -28,10 +28,9 @@ public partial class App : Application
             var storage = new EventStorage(settingsService, timeProvider);
             var cameraManager = new CameraManager();
             var workflow = new PhotoCaptureWorkflow(storage, timeProvider);
-            var templateStore = new Lumio.Imaging.TemplateStore();
             var printService = new Lumio.Printing.SelphyPrintService();
 
-            var mainWindow = new MainWindow(settingsService, storage, cameraManager, workflow, templateStore, printService);
+            var mainWindow = new MainWindow(settingsService, storage, cameraManager, workflow, printService);
             mainWindow.Show();
         }
         catch (Exception ex)

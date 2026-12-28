@@ -29,11 +29,6 @@ public sealed record PrinterOptionItem(string DisplayName, string Name)
     public override string ToString() => DisplayName;
 }
 
-public sealed record TemplateOptionItem(string DisplayName, string Id)
-{
-    public override string ToString() => DisplayName;
-}
-
 /// <summary>Entry of the language list; <see cref="Code"/> is stored ("auto" = system language).</summary>
 public sealed record LanguageOptionItem(string DisplayName, string Code, LanguageInfo? Language)
 {
@@ -54,7 +49,6 @@ public partial class AdminDashboardDialog : Window
 {
     private readonly SettingsService _settingsService;
     private readonly EventStorage _storage;
-    private readonly TemplateStore _templateStore;
     private readonly FrameStore _frameStore;
     private readonly LogoStore _logoStore;
     private readonly SelphyPrintService _printService;
@@ -77,7 +71,6 @@ public partial class AdminDashboardDialog : Window
     public AdminDashboardDialog(
         SettingsService settingsService,
         EventStorage storage,
-        TemplateStore? templateStore = null,
         SelphyPrintService? printService = null,
         CameraManager? cameraManager = null,
         PrintQuotaService? printQuota = null,
@@ -87,7 +80,6 @@ public partial class AdminDashboardDialog : Window
         InitializeComponent();
         _settingsService = settingsService;
         _storage = storage;
-        _templateStore = templateStore ?? new TemplateStore();
         _frameStore = frameStore ?? new FrameStore();
         _logoStore = logoStore ?? new LogoStore();
         _printService = printService ?? new SelphyPrintService();
@@ -671,17 +663,6 @@ public partial class AdminDashboardDialog : Window
         }
     }
 
-    private void OnOpenTemplatesFolderClick(object sender, RoutedEventArgs e)
-    {
-        var folder = _templateStore.TemplatesDirectory;
-        Directory.CreateDirectory(folder);
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = folder,
-            UseShellExecute = true,
-        });
-    }
-
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
         var updated = _settingsService.Current.Clone();
@@ -704,7 +685,6 @@ public partial class AdminDashboardDialog : Window
 
         updated.EnableSinglePhoto = ModeSingleCheckBox.IsChecked ?? true;
         updated.EnableDoubleStrip = ModeDoubleStripCheckBox.IsChecked ?? true;
-        updated.EnableQuad = false;
         updated.EnableGif = ModeGifCheckBox.IsChecked ?? false;
         updated.EnableBoomerang = ModeBoomerangCheckBox.IsChecked ?? false;
         updated.EnableVideoMessages = ModeVideoCheckBox.IsChecked ?? false;

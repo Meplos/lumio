@@ -11,11 +11,11 @@ public static class PartyScene
 {
     private static readonly SKColor[] HaloColors =
     [
-        new(245, 197, 66),  // luminous gold
-        new(255, 224, 128), // warm light gold
-        new(255, 233, 170), // champagne
-        new(201, 146, 26),  // deep gold
-        new(255, 240, 205), // soft white gold
+        new(255, 215, 0),   // vivid gold
+        new(255, 228, 92),  // luminous gold
+        new(255, 243, 160), // bright highlight
+        new(224, 164, 0),   // rich deep gold
+        new(255, 235, 130), // warm gold
     ];
 
     /// <summary>Renders the still backdrop (no animation) as PNG for the start screen.</summary>
@@ -74,16 +74,16 @@ public static class PartyScene
         // Deep black base
         paint.Shader = SKShader.CreateLinearGradient(
             new SKPoint(0, 0), new SKPoint(0, height),
-            [new SKColor(8, 8, 7), new SKColor(14, 12, 8), new SKColor(5, 5, 5)],
+            [new SKColor(0, 0, 0), new SKColor(12, 9, 2), new SKColor(0, 0, 0)],
             [0f, 0.45f, 1f],
             SKShaderTileMode.Clamp);
         canvas.DrawRect(0, 0, width, height, paint);
 
         // Large discreet golden glows, slowly breathing when animated
         var breathe = 1f + 0.07f * MathF.Sin(t * 0.55f);
-        DrawGlow(canvas, paint, width * 0.5f, height * 0.36f, size * 0.52f * breathe, new SKColor(245, 197, 66, 58));
-        DrawGlow(canvas, paint, width * 0.1f, height * 0.86f, size * 0.42f, new SKColor(201, 146, 26, 42));
-        DrawGlow(canvas, paint, width * 0.92f, height * 0.72f, size * 0.38f, new SKColor(255, 224, 128, 38));
+        DrawGlow(canvas, paint, width * 0.5f, height * 0.36f, size * 0.52f * breathe, new SKColor(255, 215, 0, 62));
+        DrawGlow(canvas, paint, width * 0.1f, height * 0.86f, size * 0.42f, new SKColor(224, 164, 0, 46));
+        DrawGlow(canvas, paint, width * 0.92f, height * 0.72f, size * 0.38f, new SKColor(255, 228, 92, 42));
     }
 
     private static void DrawGlow(SKCanvas canvas, SKPaint paint, float x, float y, float radius, SKColor color)

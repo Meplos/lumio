@@ -8,10 +8,7 @@ public enum BoothMode
     /// <summary>Single high-resolution photo.</summary>
     SinglePhoto,
 
-    /// <summary>4-photo collage arranged in a 2x2 grid.</summary>
-    CollageQuad,
-
-    /// <summary>2x 3-photo double strip for the Canon Selphy.</summary>
+    /// <summary>Double strip (two identical 5x15 cm strips with four photos) for the Canon Selphy.</summary>
     CollageStrip,
 
     /// <summary>4 sequential poses compiled into an animated GIF loop.</summary>

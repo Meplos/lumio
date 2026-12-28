@@ -16,14 +16,12 @@ public class ModeAndGalleryDefaultsTests
 
         Assert.True(settings.EnableSinglePhoto);
         Assert.True(settings.EnableDoubleStrip);
-        Assert.False(settings.EnableQuad);
         Assert.False(settings.EnableGif);
         Assert.False(settings.EnableBoomerang);
         Assert.False(settings.EnableVideoMessages);
 
         Assert.True(settings.IsModeEnabled(BoothMode.SinglePhoto));
         Assert.True(settings.IsModeEnabled(BoothMode.CollageStrip));
-        Assert.False(settings.IsModeEnabled(BoothMode.CollageQuad));
         Assert.False(settings.IsModeEnabled(BoothMode.Gif));
         Assert.False(settings.IsModeEnabled(BoothMode.Boomerang));
         Assert.False(settings.IsModeEnabled(BoothMode.VideoMessage));
@@ -37,12 +35,12 @@ public class ModeAndGalleryDefaultsTests
     public void Modes_CanBeToggledIndependently()
     {
         var settings = new BoothSettings();
-        settings.SetModeEnabled(BoothMode.CollageQuad, true);
         settings.SetModeEnabled(BoothMode.Gif, true);
+        settings.SetModeEnabled(BoothMode.Boomerang, true);
 
-        Assert.True(settings.IsModeEnabled(BoothMode.CollageQuad));
         Assert.True(settings.IsModeEnabled(BoothMode.Gif));
-        Assert.False(settings.IsModeEnabled(BoothMode.Boomerang));
+        Assert.True(settings.IsModeEnabled(BoothMode.Boomerang));
+        Assert.False(settings.IsModeEnabled(BoothMode.VideoMessage));
         Assert.True(settings.EnableSinglePhoto);
         Assert.True(settings.EnableDoubleStrip);
     }
@@ -67,7 +65,6 @@ public class ModeAndGalleryDefaultsTests
             """{"SelectedTemplateId":"double-strip-10x15","EnableQuad":true}""")!;
         settings.Normalize();
 
-        Assert.False(settings.EnableQuad);
         var json = System.Text.Json.JsonSerializer.Serialize(settings);
         Assert.DoesNotContain("SelectedTemplateId", json);
         Assert.DoesNotContain("EnableQuad", json);
@@ -236,29 +233,5 @@ public class PngTemplateImportTests : IDisposable
         var store = new FrameStore(Path.Combine(_dir, "frames"));
 
         Assert.Throws<InvalidDataException>(() => store.ImportPng(source));
-    }
-
-    [Fact]
-    public void EnsureDefaultTemplates_UpgradesOldThreePhotoStrip()
-    {
-        var templatesDir = Path.Combine(_dir, "templates");
-        Directory.CreateDirectory(templatesDir);
-        var oldStrip = new BoothTemplate
-        {
-            Id = "double-strip-10x15",
-            Name = "Strip",
-            Width = 1800,
-            Height = 1200,
-            Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 100, Height = 100 }]
-        };
-        File.WriteAllText(Path.Combine(templatesDir, "double-strip-10x15.json"),
-            System.Text.Json.JsonSerializer.Serialize(oldStrip));
-
-        var store = new TemplateStore(templatesDir);
-        var upgraded = store.GetById("double-strip-10x15");
-
-        Assert.Equal(4, upgraded?.RequiredPhotosCount);
-        Assert.Equal(1200, upgraded?.Width);
-        Assert.Equal(1800, upgraded?.Height);
     }
 }

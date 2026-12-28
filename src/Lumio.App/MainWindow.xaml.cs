@@ -27,17 +27,24 @@ public partial class MainWindow : Window
     private readonly EventStorage _storage;
     private readonly CameraManager _cameraManager;
     private readonly PhotoCaptureWorkflow _workflow;
-    private readonly TemplateStore _templateStore;
     private readonly FrameStore _frameStore;
     private string? _lastRandomFrameId;
     private readonly SelphyPrintService _printService;
     private readonly PrintQuotaService _printQuota;
+    private readonly PrinterAvailabilityTracker _printerAvailability = new();
+    private DispatcherTimer? _printerStatusTimer;
+    private int _isCheckingPrinterStatus;
+    private bool _showingPrinterStatusFeedback;
+    private bool _isGalleryPrinting;
 
     private readonly DateTime _startedAt = DateTime.UtcNow;
     private readonly AdminTapPolicy _adminTapPolicy;
     private DateTime _lastInteractionUtc = DateTime.UtcNow;
     private DispatcherTimer? _idleTimer;
     private DispatcherTimer? _screensaverHaloTimer;
+    private DispatcherTimer? _processingSpinTimer;
+    private double _processingSpinAngle;
+    private long _screensaverAnimationStart;
     private int _selectedCopies = 1;
     private bool _reviewCanPrint;
     private bool _isReviewPrinting;
@@ -74,7 +81,6 @@ public partial class MainWindow : Window
         EventStorage storage,
         CameraManager cameraManager,
         PhotoCaptureWorkflow workflow,
-        TemplateStore? templateStore = null,
         SelphyPrintService? printService = null)
     {
         InitializeComponent();
@@ -87,12 +93,15 @@ public partial class MainWindow : Window
         _storage = storage;
         _cameraManager = cameraManager;
         _workflow = workflow;
-        _templateStore = templateStore ?? new TemplateStore();
         _frameStore = new FrameStore();
         _printService = printService ?? new SelphyPrintService();
         _printQuota = new PrintQuotaService();
         _adminTapPolicy = new AdminTapPolicy(_startedAt);
-        _printQuota.Changed += (_, _) => Dispatcher.InvokeAsync(UpdateReviewPrintControls);
+        _printQuota.Changed += (_, _) => Dispatcher.InvokeAsync(() =>
+        {
+            UpdateReviewPrintControls();
+            UpdateGalleryPrintVisibility();
+        });
 
         _activeTemplate = BuiltInTemplates.CreateForMode(BoothMode.SinglePhoto);
 
@@ -117,6 +126,9 @@ public partial class MainWindow : Window
 
         ResetIdleTimer();
         StartIdleWatcher();
+        _printerStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _printerStatusTimer.Tick += async (_, _) => await RefreshPrinterStatusAsync();
+        _printerStatusTimer.Start();
         await InitializeCameraAsync();
         StartFrameWatchdog();
 
@@ -504,6 +516,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show(this, L.F("Error.CaptureFailed", ex.Message), L.T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            StopProcessingAnimation();
             ReturnToIdle();
         }
         finally
@@ -521,7 +534,7 @@ public partial class MainWindow : Window
         // 1. Countdown: 3... 2... 1...
         for (var r = _settingsService.Current.CountdownSeconds; r > 0; r--)
         {
-            CountdownNumberText.Text = r.ToString();
+            ShowCountdownNumber(r.ToString());
             CountdownStatusText.Text = r == 1 ? L.T("Video.GetReady") : L.T("Video.StartingSoon");
             await Task.Delay(1000);
         }
@@ -560,7 +573,7 @@ public partial class MainWindow : Window
         // 3. Processing overlay
         VideoRecordingOverlayGrid.Visibility = Visibility.Collapsed;
         CountdownOverlayGrid.Visibility = Visibility.Visible;
-        CountdownNumberText.Text = "⏳";
+        ShowProcessingGear();
         CountdownStatusText.Text = L.T("Video.Saving");
 
         var result = await recorder.StopRecordingAsync();
@@ -587,13 +600,13 @@ public partial class MainWindow : Window
         // 1. Countdown: 3... 2... 1...
         for (var r = _settingsService.Current.CountdownSeconds; r > 0; r--)
         {
-            CountdownNumberText.Text = r.ToString();
+            ShowCountdownNumber(r.ToString());
             CountdownStatusText.Text = r == 1 ? L.T("Boomerang.GetReadyShort") : L.T("Boomerang.StartingSoon");
             await Task.Delay(1000);
         }
 
         // 2. Action Burst Capture
-        CountdownNumberText.Text = "⚡";
+        ShowCameraIcon();
         CountdownStatusText.Text = L.T("Boomerang.MoveNow");
         TriggerFlash();
 
@@ -637,7 +650,7 @@ public partial class MainWindow : Window
             burstFrames.Add(new LiveViewFrame(photo.JpegData, FrameFormat.Jpeg, 1200, 800, 0));
         }
 
-        CountdownNumberText.Text = "⏳";
+        ShowProcessingGear();
         CountdownStatusText.Text = L.T("Boomerang.Processing");
 
         var overlay = $"{_settingsService.Current.EventName} · {DateTime.Now:yyyy}";
@@ -662,12 +675,12 @@ public partial class MainWindow : Window
             var countdownSec = shotIndex == 1 ? _settingsService.Current.CountdownSeconds : 2;
             for (var r = countdownSec; r > 0; r--)
             {
-                CountdownNumberText.Text = r.ToString();
+                ShowCountdownNumber(r.ToString());
                 CountdownStatusText.Text = r == 1 ? L.T("Gif.Hold") : L.F("Gif.Pose", shotIndex);
                 await Task.Delay(1000);
             }
 
-            CountdownNumberText.Text = "📸";
+            ShowCameraIcon();
             CountdownStatusText.Text = L.T("Capture.HoldStill");
             TriggerFlash();
 
@@ -697,7 +710,7 @@ public partial class MainWindow : Window
             }
         }
 
-        CountdownNumberText.Text = "🎬";
+        ShowProcessingGear();
         CountdownStatusText.Text = L.T("Gif.Processing");
 
         var overlay = $"{_settingsService.Current.EventName} · {DateTime.Now:yyyy}";
@@ -748,16 +761,16 @@ public partial class MainWindow : Window
                 switch (p.Stage)
                 {
                     case CaptureStage.Countdown:
-                        CountdownNumberText.Text = p.SecondsRemaining.ToString();
+                        ShowCountdownNumber(p.SecondsRemaining.ToString());
                         CountdownStatusText.Text = p.SecondsRemaining == 1 ? L.T("Capture.Smile") : L.T("Capture.GetReady");
                         break;
                     case CaptureStage.Capturing:
-                        CountdownNumberText.Text = "📸";
+                        ShowCameraIcon();
                         CountdownStatusText.Text = L.T("Capture.HoldStill");
                         TriggerFlash();
                         break;
                     case CaptureStage.Saving:
-                        CountdownNumberText.Text = "⏳";
+                        ShowProcessingGear();
                         CountdownStatusText.Text = L.T("Capture.ProcessingShort");
                         break;
                 }
@@ -797,7 +810,7 @@ public partial class MainWindow : Window
         }
 
         // Render collage if multi-shot
-        CountdownNumberText.Text = "🎨";
+        ShowProcessingGear();
         CountdownStatusText.Text = L.T("Capture.Processing");
 
         var settings = _settingsService.Current;
@@ -863,18 +876,55 @@ public partial class MainWindow : Window
         return !settings.PrintQuotaEnabled || _printQuota.Remaining(settings.PrintQuotaLimit) > 0;
     }
 
+    private bool IsPrinterAvailableNow() => _printerAvailability.CanPrint(DateTime.UtcNow);
+
+    private string PrinterStatusMessage()
+    {
+        return _printerAvailability.Status.Kind switch
+        {
+            PrinterStatusKind.PaperOut => L.T("Print.PrinterOutOfPaper"),
+            PrinterStatusKind.PaperJam => L.T("Print.PrinterPaperJam"),
+            _ => L.T("Print.PrinterUnavailable"),
+        };
+    }
+
+    private async Task RefreshPrinterStatusAsync(bool force = false)
+    {
+        if (!force && ReviewGrid.Visibility != Visibility.Visible && GalleryOverlayGrid.Visibility != Visibility.Visible)
+            return;
+        if (Interlocked.Exchange(ref _isCheckingPrinterStatus, 1) != 0)
+            return;
+
+        try
+        {
+            var status = await _printService.GetPrinterStatusAsync(_settingsService.Current.SelectedPrinter);
+            _printerAvailability.ApplyStatus(status, DateTime.UtcNow);
+            UpdateReviewPrintControls();
+            UpdateGalleryPrintVisibility();
+        }
+        catch
+        {
+            // Keep the last known status when a probe fails unexpectedly.
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _isCheckingPrinterStatus, 0);
+        }
+    }
+
     private void UpdateReviewPrintControls()
     {
         if (ReviewGrid.Visibility != Visibility.Visible)
             return;
 
-        var canPrint = _reviewCanPrint && HasPrintQuotaLeft();
+        var printerAvailable = IsPrinterAvailableNow();
+        var canPrint = _reviewCanPrint && HasPrintQuotaLeft() && printerAvailable;
         var maxAllowed = _reviewCanPrint ? MaxCopiesAllowedNow() : 0;
         if (_reviewCanPrint && maxAllowed > 0)
             _selectedCopies = Math.Clamp(_selectedCopies, 1, maxAllowed);
 
         PrintButton.Visibility = canPrint ? Visibility.Visible : Visibility.Collapsed;
-        CopiesPanel.Visibility = _reviewCanPrint && maxAllowed > 0 ? Visibility.Visible : Visibility.Collapsed;
+        CopiesPanel.Visibility = _reviewCanPrint && maxAllowed > 0 && printerAvailable ? Visibility.Visible : Visibility.Collapsed;
         PrintButton.IsEnabled = canPrint && !_isReviewPrinting;
         ReviewDoneButton.IsEnabled = !_isReviewPrinting;
 
@@ -882,6 +932,18 @@ public partial class MainWindow : Window
         {
             PrintStatusFeedbackText.Text = L.T("Review.QuotaReached");
             PrintStatusFeedbackText.Visibility = Visibility.Visible;
+            _showingPrinterStatusFeedback = false;
+        }
+        else if (_reviewCanPrint && !printerAvailable)
+        {
+            PrintStatusFeedbackText.Text = PrinterStatusMessage();
+            PrintStatusFeedbackText.Visibility = Visibility.Visible;
+            _showingPrinterStatusFeedback = true;
+        }
+        else if (_showingPrinterStatusFeedback && !_isReviewPrinting)
+        {
+            PrintStatusFeedbackText.Visibility = Visibility.Collapsed;
+            _showingPrinterStatusFeedback = false;
         }
 
         var copies = Math.Max(1, maxAllowed);
@@ -925,6 +987,7 @@ public partial class MainWindow : Window
     private void ShowReview(string filePath, byte[]? jpegBytes, bool isGif, bool isBoomerang, bool isVideo = false)
     {
         HideLookBar();
+        StopProcessingAnimation();
         CountdownOverlayGrid.Visibility = Visibility.Collapsed;
         VideoRecordingOverlayGrid.Visibility = Visibility.Collapsed;
 
@@ -975,8 +1038,10 @@ public partial class MainWindow : Window
 
         _selectedCopies = 1;
         PrintStatusFeedbackText.Visibility = Visibility.Collapsed;
+        _showingPrinterStatusFeedback = false;
         ReviewGrid.Visibility = Visibility.Visible;
         UpdateReviewPrintControls();
+        _ = RefreshPrinterStatusAsync(force: true);
 
         _reviewSecondsLeft = _settingsService.Current.ReviewSeconds;
         UpdateReviewTimerText();
@@ -1141,6 +1206,7 @@ public partial class MainWindow : Window
 
     private void OnDoneReviewClick(object sender, RoutedEventArgs e)
     {
+        StopProcessingAnimation();
         _reviewTimer?.Stop();
         ReturnToIdle();
     }
@@ -1158,26 +1224,33 @@ public partial class MainWindow : Window
         if (_lastResultJpeg is null || _isReviewPrinting || !_reviewCanPrint)
             return;
 
-        var settings = _settingsService.Current;
-        var requested = Math.Clamp(_selectedCopies, 1, Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies));
-        if (settings.PrintQuotaEnabled)
-            requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
-        if (requested <= 0)
-        {
-            UpdateReviewPrintControls();
-            return;
-        }
-
         _isReviewPrinting = true;
         PrintButtonLabelText.Text = L.T("Print.Printing");
-        PrintStatusFeedbackText.Visibility = Visibility.Visible;
-        PrintStatusFeedbackText.Text = L.T("Print.SendingSelphy");
         UpdateReviewPrintControls();
 
         var printed = 0;
+        var requested = 0;
         string? error = null;
+        var skippedUnavailable = false;
         try
         {
+            await RefreshPrinterStatusAsync(force: true);
+            if (!_printerAvailability.CanPrint(DateTime.UtcNow))
+            {
+                skippedUnavailable = true;
+                return;
+            }
+
+            var settings = _settingsService.Current;
+            requested = Math.Clamp(_selectedCopies, 1, Math.Clamp(settings.MaxPrintCopiesPerSession, BoothSettings.MinPrintCopies, BoothSettings.MaxPrintCopies));
+            if (settings.PrintQuotaEnabled)
+                requested = Math.Min(requested, _printQuota.Remaining(settings.PrintQuotaLimit));
+            if (requested <= 0)
+                return;
+
+            PrintStatusFeedbackText.Visibility = Visibility.Visible;
+            PrintStatusFeedbackText.Text = L.T("Print.SendingSelphy");
+            _showingPrinterStatusFeedback = false;
             for (var i = 0; i < requested; i++)
             {
                 // One sheet per call (double strip sheet = one print).
@@ -1185,6 +1258,7 @@ public partial class MainWindow : Window
                     break;
                 await _printService.PrintPhotoAsync(_lastResultJpeg, settings.SelectedPrinter, copies: 1, borderless: settings.BorderlessPrint);
                 // Only accepted jobs are counted; a failed print never uses quota.
+                _printerAvailability.ReportPrintSuccess();
                 _printQuota.RecordPrintedSheets(1);
                 printed++;
             }
@@ -1192,19 +1266,36 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             error = ex.Message;
+            _printerAvailability.ReportPrintFailure(DateTime.UtcNow);
         }
         finally
         {
             _isReviewPrinting = false;
             PrintButtonLabelText.Text = L.T("Review.Print");
-            if (error is not null)
-                PrintStatusFeedbackText.Text = L.F("Print.Error", error);
-            else if (printed < requested)
-                PrintStatusFeedbackText.Text = L.F("Print.QuotaPartial", printed, requested);
-            else
-                PrintStatusFeedbackText.Text = L.T("Print.SentPrinter");
-            PrintStatusFeedbackText.Visibility = Visibility.Visible;
+            if (!skippedUnavailable && requested > 0)
+            {
+                if (error is not null)
+                {
+                    PrintStatusFeedbackText.Text = L.F("Print.Error", error);
+                    PrintStatusFeedbackText.Visibility = Visibility.Visible;
+                    _showingPrinterStatusFeedback = false;
+                }
+                else if (printed < requested)
+                {
+                    PrintStatusFeedbackText.Text = L.F("Print.QuotaPartial", printed, requested);
+                    PrintStatusFeedbackText.Visibility = Visibility.Visible;
+                    _showingPrinterStatusFeedback = false;
+                }
+                else
+                {
+                    PrintStatusFeedbackText.Text = L.T("Print.SentPrinter");
+                    PrintStatusFeedbackText.Visibility = Visibility.Visible;
+                    _showingPrinterStatusFeedback = false;
+                }
+            }
             UpdateReviewPrintControls();
+            if (error is not null)
+                _ = RefreshPrinterStatusAsync(force: true);
             if (ReviewGrid.IsVisible)
             {
                 _reviewSecondsLeft = Math.Max(_reviewSecondsLeft, _settingsService.Current.ReviewSeconds);
@@ -1228,7 +1319,7 @@ public partial class MainWindow : Window
             return;
 
         MultiShotStepText.Visibility = Visibility.Collapsed;
-        CountdownNumberText.Text = "📷";
+        ShowCameraIcon();
         CountdownStatusText.Text = L.T("Capture.Preparing");
 
         _firstLiveViewFrame = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1509,16 +1600,52 @@ public partial class MainWindow : Window
                 GalleryPrintButtonLabel.Text = L.T("Gallery.PrintSelphy");
             }
 
-            GalleryPrintButton.Visibility = (!isVideo && !isGif && HasPrintQuotaLeft()) ? Visibility.Visible : Visibility.Collapsed;
+            var canPrint = !isVideo && !isGif && HasPrintQuotaLeft() && IsPrinterAvailableNow();
+            GalleryPrintButton.Visibility = canPrint ? Visibility.Visible : Visibility.Collapsed;
             GalleryIndexTitleText.Text = L.F(isVideo ? "Gallery.ItemVideo" : isGif ? "Gallery.ItemAnimation" : "Gallery.ItemPhoto", index + 1, _galleryPhotos.Count);
             GalleryPhotoInfoText.Text = Path.GetFileName(path);
             GalleryPrintStatusText.Visibility = Visibility.Collapsed;
+            if (!isVideo && !isGif && HasPrintQuotaLeft() && !IsPrinterAvailableNow())
+            {
+                GalleryPrintStatusText.Text = PrinterStatusMessage();
+                GalleryPrintStatusText.Visibility = Visibility.Visible;
+            }
+            _ = RefreshPrinterStatusAsync(force: true);
         }
         catch (Exception ex)
         {
             GalleryPhotoInfoText.Text = L.F("Gallery.LoadError", ex.Message);
         }
     }
+
+    private void UpdateGalleryPrintVisibility()
+    {
+        if (GalleryOverlayGrid.Visibility != Visibility.Visible || _galleryPhotos.Count == 0
+            || _galleryCurrentIndex < 0 || _galleryCurrentIndex >= _galleryPhotos.Count || _isGalleryPrinting)
+            return;
+
+        var path = _galleryPhotos[_galleryCurrentIndex];
+        var isGif = path.EndsWith(".gif", StringComparison.OrdinalIgnoreCase);
+        var isVideo = IsVideoFile(path);
+        if (isVideo || isGif)
+            return;
+
+        var canPrint = HasPrintQuotaLeft() && IsPrinterAvailableNow();
+        GalleryPrintButton.Visibility = canPrint ? Visibility.Visible : Visibility.Collapsed;
+        if (canPrint && GalleryPrintStatusText.Visibility == Visibility.Visible && IsPrinterStatusText(GalleryPrintStatusText.Text))
+            GalleryPrintStatusText.Visibility = Visibility.Collapsed;
+        else if (!canPrint && HasPrintQuotaLeft())
+        {
+            GalleryPrintStatusText.Text = PrinterStatusMessage();
+            GalleryPrintStatusText.Visibility = Visibility.Visible;
+        }
+    }
+
+    private static bool IsPrinterStatusText(string? text) =>
+        !string.IsNullOrEmpty(text)
+        && (text == Lumio.Core.Localization.L.T("Print.PrinterOutOfPaper")
+            || text == Lumio.Core.Localization.L.T("Print.PrinterPaperJam")
+            || text == Lumio.Core.Localization.L.T("Print.PrinterUnavailable"));
 
     private void OnGalleryNextClick(object sender, RoutedEventArgs e)
     {
@@ -1630,6 +1757,16 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!IsPrinterAvailableNow())
+        {
+            GalleryPrintButton.Visibility = Visibility.Collapsed;
+            GalleryPrintStatusText.Visibility = Visibility.Visible;
+            GalleryPrintStatusText.Text = PrinterStatusMessage();
+            _ = RefreshPrinterStatusAsync(force: true);
+            return;
+        }
+
+        _isGalleryPrinting = true;
         GalleryPrintButton.IsEnabled = false;
         GalleryPrintButtonLabel.Text = L.T("Print.Printing");
         GalleryPrintStatusText.Visibility = Visibility.Visible;
@@ -1639,19 +1776,24 @@ public partial class MainWindow : Window
         {
             var bytes = await File.ReadAllBytesAsync(path);
             await _printService.PrintPhotoAsync(bytes, currentSettings.SelectedPrinter, copies: 1, borderless: currentSettings.BorderlessPrint);
+            _printerAvailability.ReportPrintSuccess();
             _printQuota.RecordPrintedSheets(1);
             GalleryPrintStatusText.Text = L.T("Print.SentSelphyOk");
             GalleryPrintButtonLabel.Text = L.T("Print.Printed");
         }
         catch (Exception ex)
         {
+            _printerAvailability.ReportPrintFailure(DateTime.UtcNow);
             GalleryPrintStatusText.Text = L.F("Print.Error", ex.Message);
             GalleryPrintButtonLabel.Text = L.T("Gallery.PrintSelphy");
             GalleryPrintButton.IsEnabled = true;
         }
         finally
         {
-            GalleryPrintButton.Visibility = HasPrintQuotaLeft() ? Visibility.Visible : Visibility.Collapsed;
+            _isGalleryPrinting = false;
+            GalleryPrintButton.Visibility = HasPrintQuotaLeft() && IsPrinterAvailableNow() ? Visibility.Visible : Visibility.Collapsed;
+            if (!IsPrinterAvailableNow())
+                _ = RefreshPrinterStatusAsync(force: true);
         }
     }
 
@@ -1724,7 +1866,7 @@ public partial class MainWindow : Window
 
         if (pinDialog.ShowDialog() == true && pinDialog.IsAuthenticated)
         {
-            var adminDashboard = new AdminDashboardDialog(_settingsService, _storage, _templateStore, _printService, _cameraManager, _printQuota, _frameStore)
+            var adminDashboard = new AdminDashboardDialog(_settingsService, _storage, _printService, _cameraManager, _printQuota, _frameStore)
             {
                 Owner = this,
             };
@@ -1783,7 +1925,9 @@ public partial class MainWindow : Window
         if (ScreensaverGrid.Visibility == Visibility.Visible)
             return;
         ScreensaverGrid.Visibility = Visibility.Visible;
-        var start = Environment.TickCount64;
+        _screensaverAnimationStart = Environment.TickCount64;
+        ScreensaverPromptScale.ScaleX = 1;
+        ScreensaverPromptScale.ScaleY = 1;
         if (_screensaverHaloTimer is null)
         {
             _screensaverHaloTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
@@ -1791,9 +1935,13 @@ public partial class MainWindow : Window
             {
                 if (ScreensaverGrid.Visibility != Visibility.Visible)
                     return;
-                var t = (Environment.TickCount64 - start) / 1000.0;
+                var t = (Environment.TickCount64 - _screensaverAnimationStart) / 1000.0;
                 ScreensaverHaloOuter.Opacity = 0.45 + 0.20 * Math.Sin(t * 0.7);
                 ScreensaverHaloInner.Opacity = 0.35 + 0.25 * Math.Sin(t * 1.1 + 1.3);
+                // Gentle breathing scale: always visible (no opacity flicker).
+                var breath = 1.0 + 0.07 * (0.5 - 0.5 * Math.Cos(t * 1.6));
+                ScreensaverPromptScale.ScaleX = breath;
+                ScreensaverPromptScale.ScaleY = breath;
             };
         }
         _screensaverHaloTimer.Start();
@@ -1803,6 +1951,8 @@ public partial class MainWindow : Window
     {
         ScreensaverGrid.Visibility = Visibility.Collapsed;
         _screensaverHaloTimer?.Stop();
+        ScreensaverPromptScale.ScaleX = 1;
+        ScreensaverPromptScale.ScaleY = 1;
         ResetIdleTimer();
     }
 
@@ -1810,6 +1960,49 @@ public partial class MainWindow : Window
     {
         HideScreensaver();
         e.Handled = true;
+    }
+
+    // ==================== COUNTDOWN ICONS ====================
+    private void ShowCountdownNumber(string text)
+    {
+        StopProcessingAnimation();
+        CountdownNumberText.Text = text;
+        CountdownNumberText.Visibility = Visibility.Visible;
+        CountdownCameraIcon.Visibility = Visibility.Collapsed;
+        CountdownGearIcon.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowCameraIcon()
+    {
+        StopProcessingAnimation();
+        CountdownNumberText.Visibility = Visibility.Collapsed;
+        CountdownCameraIcon.Visibility = Visibility.Visible;
+        CountdownGearIcon.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowProcessingGear()
+    {
+        CountdownNumberText.Visibility = Visibility.Collapsed;
+        CountdownCameraIcon.Visibility = Visibility.Collapsed;
+        CountdownGearIcon.Visibility = Visibility.Visible;
+        if (_processingSpinTimer is null)
+        {
+            _processingSpinTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+            _processingSpinTimer.Tick += (_, _) =>
+            {
+                _processingSpinAngle = (_processingSpinAngle + 12) % 360;
+                CountdownGearRotate.Angle = _processingSpinAngle;
+            };
+        }
+        _processingSpinTimer.Start();
+    }
+
+    private void StopProcessingAnimation()
+    {
+        _processingSpinTimer?.Stop();
+        _processingSpinAngle = 0;
+        if (CountdownGearRotate is not null)
+            CountdownGearRotate.Angle = 0;
     }
 
     private async void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -1821,6 +2014,8 @@ public partial class MainWindow : Window
         _frameWatchdogTimer?.Stop();
         _idleTimer?.Stop();
         _screensaverHaloTimer?.Stop();
+        _processingSpinTimer?.Stop();
+        _printerStatusTimer?.Stop();
         _reconnectCts?.Cancel();
 
         if (_activeCamera is not null)

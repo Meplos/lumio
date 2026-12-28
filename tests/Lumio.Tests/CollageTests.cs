@@ -38,31 +38,6 @@ public class CollageTests
     }
 
     [Fact]
-    public void Render_QuadCollage_Renders4Photos()
-    {
-        var template = BuiltInTemplates.CreateQuadCollage();
-        var renderer = new CollageRenderer();
-
-        var photos = new[]
-        {
-            CreateSamplePhoto(1920, 1080, SKColors.DodgerBlue),
-            CreateSamplePhoto(1920, 1080, SKColors.DarkOrange),
-            CreateSamplePhoto(1920, 1080, SKColors.MediumSeaGreen),
-            CreateSamplePhoto(1920, 1080, SKColors.MediumPurple)
-        };
-
-        var rendered = renderer.Render(template, photos, new Dictionary<string, string>
-        {
-            ["EventName"] = "Sommerfest"
-        });
-
-        Assert.NotNull(rendered);
-        using var bitmap = SKBitmap.Decode(rendered);
-        Assert.Equal(1800, bitmap.Width);
-        Assert.Equal(1200, bitmap.Height);
-    }
-
-    [Fact]
     public void Render_DoubleStripForSelphy_RendersCorrectly()
     {
         var template = BuiltInTemplates.CreateDoubleStripForSelphy();
@@ -183,6 +158,62 @@ public class CollageTests
         {
             if (Directory.Exists(tempDir))
                 Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Render_WithFrame_RemovesEventNameButKeepsOtherText()
+    {
+        var template = new BoothTemplate
+        {
+            Width = 400,
+            Height = 200,
+            BackgroundColorHex = "#000000",
+            Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 400, Height = 200 }],
+            Texts =
+            [
+                new TemplateText { Text = "{EventName}", X = 200, Y = 80, FontSize = 48, ColorHex = "#FFFFFF", Alignment = "Center" },
+                new TemplateText { Text = "{Date}", X = 200, Y = 160, FontSize = 48, ColorHex = "#FFFFFF", Alignment = "Center" },
+            ],
+        };
+        var metadata = new Dictionary<string, string>
+        {
+            ["EventName"] = "Mariage",
+            ["Date"] = "28.12.2026",
+        };
+        var frame = new BoothFrame
+        {
+            Width = 400,
+            Height = 200,
+            Slots = [new TemplateSlot { Index = 0, X = 0, Y = 0, Width = 400, Height = 200 }],
+        };
+        var photo = CreateSamplePhoto(400, 200, SKColors.Black);
+        var renderer = new CollageRenderer();
+
+        static int CountBrightPixels(SKBitmap bitmap, int yFrom, int yTo)
+        {
+            var count = 0;
+            for (var y = yFrom; y < yTo; y++)
+                for (var x = 0; x < bitmap.Width; x++)
+                {
+                    var pixel = bitmap.GetPixel(x, y);
+                    if (pixel.Red > 180 && pixel.Green > 180 && pixel.Blue > 180)
+                        count++;
+                }
+            return count;
+        }
+
+        var withFrame = renderer.Render(template, [photo], metadata, embedLogo: false, embedEventText: true, frame: frame);
+        using (var bitmap = SKBitmap.Decode(withFrame))
+        {
+            Assert.Equal(0, CountBrightPixels(bitmap, 35, 90));
+            Assert.True(CountBrightPixels(bitmap, 115, 170) > 50, "the date text should still be drawn");
+        }
+
+        var withoutFrame = renderer.Render(template, [photo], metadata, embedLogo: false, embedEventText: true);
+        using (var bitmap = SKBitmap.Decode(withoutFrame))
+        {
+            Assert.True(CountBrightPixels(bitmap, 35, 90) > 50, "the event name should still be drawn without a frame");
         }
     }
 

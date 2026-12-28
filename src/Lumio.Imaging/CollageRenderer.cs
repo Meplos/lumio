@@ -112,6 +112,12 @@ public sealed class CollageRenderer
         {
             foreach (var textItem in template.Texts)
             {
+                // When a PNG frame is defined, the frame itself provides the decoration:
+                // do not add the event name on top of it.
+                if (frame is not null
+                    && textItem.Text.Contains("{EventName}", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 var rawText = textItem.Text;
                 if (textVariables != null)
                 {

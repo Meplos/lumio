@@ -15,6 +15,7 @@ public static class IppPrintClient
 {
     private const ushort OperationPrintJob = 0x0002;
     private const ushort OperationValidateJob = 0x0004;
+    private const ushort OperationGetPrinterAttributes = 0x0009;
 
     // Delimiter and value tags (RFC 8010)
     private const byte OperationAttributesTag = 0x01;
@@ -57,6 +58,159 @@ public static class IppPrintClient
     /// <summary>Lets the printer check the job settings (format, 100x148 mm, borderless) without printing anything.</summary>
     public static Task ValidateJobAsync(Uri printerUri, bool borderless, CancellationToken cancellationToken = default) =>
         SendAsync(OperationValidateJob, printerUri, document: null, copies: 1, borderless, cancellationToken);
+
+    /// <summary>
+    /// Queries the printer's own state (Get-Printer-Attributes). Only reports paper-out/unavailable when the
+    /// printer actually reports media-empty/media-jam/stopped/offline reasons; otherwise returns Unknown.
+    /// </summary>
+    public static async Task<PrinterStatus> GetPrinterStatusAsync(
+        Uri printerUri,
+        CancellationToken cancellationToken = default,
+        HttpMessageHandler? transport = null)
+    {
+        ArgumentNullException.ThrowIfNull(printerUri);
+
+        try
+        {
+            var httpUri = new UriBuilder(printerUri) { Scheme = "http", Port = printerUri.IsDefaultPort ? 631 : printerUri.Port }.Uri;
+            var ippUri = new UriBuilder(httpUri) { Scheme = "ipp" }.Uri.ToString();
+
+            using var request = new MemoryStream();
+            WriteHeader(request, OperationGetPrinterAttributes, requestId: 1);
+            request.WriteByte(OperationAttributesTag);
+            WriteAttribute(request, TagCharset, "attributes-charset", "utf-8");
+            WriteAttribute(request, TagNaturalLanguage, "attributes-natural-language", "de");
+            WriteAttribute(request, TagUri, "printer-uri", ippUri);
+            WriteAttribute(request, TagNameWithoutLanguage, "requesting-user-name", "Lumio");
+            WriteKeywordValues(request, "requested-attributes",
+                "printer-state", "printer-state-reasons", "printer-state-message", "printer-is-accepting-jobs");
+            request.WriteByte(EndOfAttributesTag);
+
+            using var content = new ByteArrayContent(request.ToArray());
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/ipp");
+            using var client = transport is null ? null : new HttpClient(transport, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(8) };
+            using var response = await (client ?? Http).PostAsync(httpUri, content, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+            return ParsePrinterStatusResponse(body);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new PrinterStatus(PrinterStatusKind.Unavailable, "Printer status timeout");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
+        {
+            return new PrinterStatus(PrinterStatusKind.Unavailable, ex.Message);
+        }
+        catch
+        {
+            return PrinterStatus.Unknown;
+        }
+    }
+
+    private static void WriteKeywordValues(Stream stream, string name, params string[] values)
+    {
+        var nameBytes = Encoding.ASCII.GetBytes(name);
+        Span<byte> length = stackalloc byte[2];
+        for (var i = 0; i < values.Length; i++)
+        {
+            var valueBytes = Encoding.UTF8.GetBytes(values[i]);
+            stream.WriteByte(TagKeyword);
+            var actualName = i == 0 ? nameBytes : [];
+            BinaryPrimitives.WriteUInt16BigEndian(length, (ushort)actualName.Length);
+            stream.Write(length);
+            stream.Write(actualName);
+            BinaryPrimitives.WriteUInt16BigEndian(length, (ushort)valueBytes.Length);
+            stream.Write(length);
+            stream.Write(valueBytes);
+        }
+    }
+
+    /// <summary>Parses an IPP Get-Printer-Attributes response into a printer status.</summary>
+    public static PrinterStatus ParsePrinterStatusResponse(byte[] body)
+    {
+        if (body.Length < 8)
+            return PrinterStatus.Unknown;
+
+        var statusCode = BinaryPrimitives.ReadUInt16BigEndian(body.AsSpan(2, 2));
+        if (statusCode >= 0x0400)
+        {
+            // Server does not support the query: don't pretend to know the printer state.
+            if (statusCode == 0x0503)
+                return PrinterStatus.Unknown;
+            return new PrinterStatus(PrinterStatusKind.Unavailable, $"IPP 0x{statusCode:X4}{FindStatusMessage(body)}");
+        }
+
+        var printerState = -1;
+        var acceptingJobs = true;
+        var reasons = new List<string>();
+        var pos = 8;
+        string? lastAttributeName = null;
+        while (pos < body.Length)
+        {
+            var tag = body[pos++];
+            if (tag <= 0x0F)
+                continue; // delimiter tag (group separator / end of attributes)
+
+            if (pos + 2 > body.Length)
+                break;
+            var nameLength = BinaryPrimitives.ReadUInt16BigEndian(body.AsSpan(pos, 2));
+            pos += 2;
+            if (pos + nameLength > body.Length)
+                break;
+            var name = nameLength > 0 ? Encoding.UTF8.GetString(body, pos, nameLength) : lastAttributeName ?? string.Empty;
+            if (nameLength > 0)
+                lastAttributeName = name;
+            pos += nameLength;
+            if (pos + 2 > body.Length)
+                break;
+            var valueLength = BinaryPrimitives.ReadUInt16BigEndian(body.AsSpan(pos, 2));
+            pos += 2;
+            if (pos + valueLength > body.Length)
+                break;
+            var value = body.AsSpan(pos, valueLength);
+            pos += valueLength;
+
+            if (name.Equals("printer-state", StringComparison.OrdinalIgnoreCase) && valueLength >= 4)
+            {
+                printerState = BinaryPrimitives.ReadInt32BigEndian(value);
+            }
+            else if (name.Equals("printer-state-reasons", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var reason in Encoding.UTF8.GetString(value).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    reasons.Add(reason.ToLowerInvariant());
+            }
+            else if (name.Equals("printer-is-accepting-jobs", StringComparison.OrdinalIgnoreCase) && valueLength >= 1)
+            {
+                acceptingJobs = value[0] != 0;
+            }
+        }
+
+        if (reasons.Any(IsPaperOutReason))
+            return new PrinterStatus(PrinterStatusKind.PaperOut);
+        if (reasons.Any(IsPaperJamReason))
+            return new PrinterStatus(PrinterStatusKind.PaperJam);
+
+        var blockedReason = reasons.FirstOrDefault(reason =>
+            reason is not "none"
+            && (reason.Contains("offline") || reason.Contains("paused") || reason.Contains("shutdown")
+                || reason.Contains("cover-open") || reason.Contains("door-open") || reason.Contains("input-tray-missing")
+                || reason.Contains("developer-empty") || reason.Contains("marker-supply-empty")));
+        if (!acceptingJobs || printerState == 5 || blockedReason is not null)
+            return new PrinterStatus(PrinterStatusKind.Unavailable, blockedReason);
+
+        if (printerState is 3 or 4)
+            return PrinterStatus.Ready;
+
+        return PrinterStatus.Unknown;
+    }
+
+    private static bool IsPaperOutReason(string reason) =>
+        reason.Contains("media-empty") || reason.Contains("media-needed") || reason.Contains("paper-out")
+        || reason.Contains("out-of-paper") || reason.Contains("no-paper");
+
+    private static bool IsPaperJamReason(string reason) =>
+        reason.Contains("media-jam") || reason.Contains("paper-jam") || reason.Contains("jammed");
 
     private static async Task SendAsync(ushort operation, Uri printerUri, byte[]? document, int copies, bool borderless, CancellationToken cancellationToken,
         HttpMessageHandler? transport = null)

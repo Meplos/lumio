@@ -26,4 +26,8 @@
     <ProjectReference Include="..\Lumio.Core\Lumio.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lumio.Tests" />
+  </ItemGroup>
+
 </Project>
