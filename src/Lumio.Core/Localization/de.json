@@ -384,6 +384,7 @@
     "Printer.NoneFoundCups": "Kein Drucker gefunden (CUPS)",
     "Printer.NoneInstalledWindows": "Kein Drucker in Windows installiert",
     "Printer.Searching": "Drucker werden gesucht...",
+    "Printer.SimulationSuffix": " (Simulation)",
     "Printer.SelphySuffix": "(Canon Selphy)",
     "Printer.UsbFallbackName": "USB-Drucker",
     "Ptp.AccessDenied": "USB-Zugriff auf die Nikon-Kamera wurde verweigert.",

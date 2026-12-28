@@ -270,8 +270,8 @@ public partial class MainView : UserControl
             PlaceInGrid(modeButtons[i], row: i / columns, column: i % columns);
             modeButtons[i].HorizontalAlignment = portrait ? global::Avalonia.Layout.HorizontalAlignment.Stretch : global::Avalonia.Layout.HorizontalAlignment.Left;
             modeButtons[i].HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Center;
-            modeButtons[i].FontSize = portrait ? 14 : 15;
-            modeButtons[i].Padding = portrait ? new Thickness(10, 11) : new Thickness(18, 12);
+            modeButtons[i].FontSize = portrait ? 14 : 16;
+            modeButtons[i].Padding = portrait ? new Thickness(12, 10) : new Thickness(20, 10);
         }
 
         // Start button: imposing and comfortable to tap on touchscreens

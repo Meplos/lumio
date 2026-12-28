@@ -150,11 +150,11 @@
 
                     <!-- Mode Selector (one row in landscape, 2-column grid in portrait - see ApplyOrientationLayout) -->
                     <Grid x:Name="ModeSelectorGrid" HorizontalAlignment="Center">
-                        <Button x:Name="ModeSingleButton" Content="{l:Tr Mode.Single}" Classes="mode" Margin="4" Click="OnSelectModeSingleClick" />
-                        <Button x:Name="ModeStripButton" Content="{l:Tr Mode.Strip}" Classes="mode" Margin="4" Click="OnSelectModeStripClick" />
-                        <Button x:Name="ModeGifButton" Content="{l:Tr Mode.Gif}" Classes="mode" Margin="4" Click="OnSelectModeGifClick" />
-                        <Button x:Name="ModeBoomerangButton" Content="{l:Tr Mode.Boomerang}" Classes="mode" Margin="4" Click="OnSelectModeBoomerangClick" />
-                        <Button x:Name="ModeVideoButton" Content="{l:Tr Mode.Video}" Classes="mode" Margin="4" Click="OnSelectModeVideoClick" />
+                        <Button x:Name="ModeSingleButton" Content="{l:Tr Mode.Single}" Classes="mode" Margin="2,0" Click="OnSelectModeSingleClick" />
+                        <Button x:Name="ModeStripButton" Content="{l:Tr Mode.Strip}" Classes="mode" Margin="2,0" Click="OnSelectModeStripClick" />
+                        <Button x:Name="ModeGifButton" Content="{l:Tr Mode.Gif}" Classes="mode" Margin="2,0" Click="OnSelectModeGifClick" />
+                        <Button x:Name="ModeBoomerangButton" Content="{l:Tr Mode.Boomerang}" Classes="mode" Margin="2,0" Click="OnSelectModeBoomerangClick" />
+                        <Button x:Name="ModeVideoButton" Content="{l:Tr Mode.Video}" Classes="mode" Margin="2,0" Click="OnSelectModeVideoClick" />
                     </Grid>
                 </StackPanel>
 
@@ -284,7 +284,7 @@
         <!-- ==================== 6. TOP BAR (BRAND & CAMERA STATUS) ==================== -->
         <Grid x:Name="TopBarGrid" VerticalAlignment="Top" Margin="24,20" Height="44">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="12">
-                <TextBlock Text="LUMIO" FontFamily="{StaticResource HeadingFont}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="LUMIO" Classes="wordmark" VerticalAlignment="Center" />
                 <Border Width="1" Height="14" Background="{StaticResource SeparatorBrush}" VerticalAlignment="Center" />
                 <Border Classes="hud" Padding="10,5,12,5">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

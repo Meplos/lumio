@@ -1,4 +1,4 @@
-<Window x:Class="Lumio.App.MainWindow"
+﻿<Window x:Class="Lumio.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Lumio.App"
@@ -171,46 +171,31 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,38">
                     <Button x:Name="ModeSingleButton"
                             Content="{l:Tr Mode.Single}"
-                            Style="{StaticResource TouchGlassButton}"
-                            FontSize="16"
-                            FontWeight="Medium"
+                            Style="{StaticResource ModeButton}"
                             Margin="0,0,8,0"
-                            Padding="24,13"
                             Click="OnSelectModeSingleClick" />
 
                     <Button x:Name="ModeStripButton"
                             Content="{l:Tr Mode.Strip}"
-                            Style="{StaticResource TouchGlassButton}"
-                            FontSize="16"
-                            FontWeight="Medium"
+                            Style="{StaticResource ModeButton}"
                             Margin="0,0,8,0"
-                            Padding="24,13"
                             Click="OnSelectModeStripClick" />
 
                     <Button x:Name="ModeGifButton"
                             Content="{l:Tr Mode.Gif}"
-                            Style="{StaticResource TouchGlassButton}"
-                            FontSize="16"
-                            FontWeight="Medium"
+                            Style="{StaticResource ModeButton}"
                             Margin="0,0,8,0"
-                            Padding="24,13"
                             Click="OnSelectModeGifClick" />
 
                     <Button x:Name="ModeBoomerangButton"
                             Content="{l:Tr Mode.Boomerang}"
-                            Style="{StaticResource TouchGlassButton}"
-                            FontSize="16"
-                            FontWeight="Medium"
+                            Style="{StaticResource ModeButton}"
                             Margin="0,0,8,0"
-                            Padding="24,13"
                             Click="OnSelectModeBoomerangClick" />
 
                     <Button x:Name="ModeVideoButton"
                             Content="{l:Tr Mode.Video}"
-                            Style="{StaticResource TouchGlassButton}"
-                            FontSize="16"
-                            FontWeight="Medium"
-                            Padding="24,13"
+                            Style="{StaticResource ModeButton}"
                             Click="OnSelectModeVideoClick" />
                 </StackPanel>
 

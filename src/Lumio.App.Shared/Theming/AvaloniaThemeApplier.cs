@@ -38,6 +38,19 @@ public static class AvaloniaThemeApplier
         SetColor("WarningColor", theme.Warning);
         SetColor("DangerColor", theme.Danger);
         SetColor("InformationColor", theme.Information);
+        SetColor("BorderSubtleColor", theme.Border);
+        SetColor("GoldBorderColor", theme.DeepAccent);
+        SetColor("SeparatorColor", theme.DeepAccent);
+        SetColor("TextDisabledColor", theme.TextMuted);
+
+        // Fluent native controls (scrollbars, switches, selection) follow the active theme accent.
+        SetColor("SystemAccentColor", theme.Accent);
+        SetColor("SystemAccentColorLight1", theme.AccentOrange);
+        SetColor("SystemAccentColorLight2", theme.AccentOrange);
+        SetColor("SystemAccentColorLight3", theme.AccentLight);
+        SetColor("SystemAccentColorDark1", theme.DeepAccent);
+        SetColor("SystemAccentColorDark2", theme.DeepAccent);
+        SetColor("SystemAccentColorDark3", theme.TextSecondary);
 
         resources["BackgroundBrush"] = Solid(theme.Background);
         resources["SurfaceBrush"] = Solid(theme.Surface);

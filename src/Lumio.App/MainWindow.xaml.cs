@@ -433,13 +433,12 @@ public partial class MainWindow : Window
         var highlightBrush = (Brush)FindResource("AccentOrangeBrush");
         var glassBorderBrush = (Brush)FindResource("GlassBorderBrush");
         var primaryText = (Brush)FindResource("TextPrimaryBrush");
-        var selectedBackground = (Brush)FindResource("GoldTintBrush");
 
         void StyleModeButton(Button button, bool selected)
         {
             button.BorderBrush = selected ? accentBrush : glassBorderBrush;
             button.Foreground = selected ? highlightBrush : primaryText;
-            button.Background = selected ? selectedBackground : Brushes.Transparent;
+            button.Background = Brushes.Transparent;
             button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Medium;
         }
 

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
@@ -128,7 +128,7 @@ public partial class AdminDashboardDialog : Window
         // 2. Instant printer placeholder
         var currentPrinter = _settingsService.Current.SelectedPrinter;
         var initialPrinterText = !string.IsNullOrWhiteSpace(currentPrinter)
-            ? $"🖨️ {currentPrinter}"
+            ? currentPrinter
             : L.T("Printer.Searching");
         PrinterSelectionComboBox.ItemsSource = new List<PrinterOptionItem> { new(initialPrinterText, currentPrinter ?? string.Empty) };
         PrinterSelectionComboBox.SelectedIndex = 0;
@@ -235,7 +235,7 @@ public partial class AdminDashboardDialog : Window
 
             foreach (var cam in webcams)
             {
-                options.Add(new($"🎥 {cam.Name}", CameraBackend.Webcam, cam.Id));
+                options.Add(new(cam.Name, CameraBackend.Webcam, cam.Id));
             }
 
             var currentOptions = CameraSelectionComboBox.ItemsSource as IReadOnlyList<CameraOptionItem>
@@ -314,7 +314,7 @@ public partial class AdminDashboardDialog : Window
 
             foreach (var p in installed)
             {
-                var label = p.IsSelphy ? $"🖨️ {p.Name}{L.T("Printer.SelphySuffix")}" : $"🖨️ {p.Name}";
+                var label = p.IsSelphy ? $"{p.Name}{L.T("Printer.SelphySuffix")}" : p.Name;
                 if (p.IsDefault) label += L.T("Printer.DefaultSuffix");
                 options.Add(new PrinterOptionItem(label, p.Name));
             }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -240,7 +240,7 @@ public partial class AdminDashboardDialog : UserControl
                 var webcams = await WebcamCamera.FindDevicesAsync();
                 foreach (var cam in webcams)
                 {
-                    options.Add(new($"🎥 {cam.Name}", CameraBackend.Webcam, cam.Id));
+                    options.Add(new(cam.Name, CameraBackend.Webcam, cam.Id));
                 }
             }
 
@@ -304,8 +304,8 @@ public partial class AdminDashboardDialog : UserControl
             foreach (var p in installed)
             {
                 var label = SimulatedSelphyPrinter.IsSimulatedPrinter(p.Name)
-                    ? $"🧪 {p.Name}"
-                    : p.IsSelphy ? $"🖨️ {p.Name}{L.T("Printer.SelphySuffix")}" : $"🖨️ {p.Name}";
+                    ? $"{p.Name}{L.T("Printer.SimulationSuffix")}"
+                    : p.IsSelphy ? $"{p.Name}{L.T("Printer.SelphySuffix")}" : p.Name;
                 if (p.IsDefault) label += L.T("Printer.DefaultSuffix");
                 options.Add(new PrinterOptionItem(label, p.Name));
             }
