@@ -6,12 +6,14 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Lumio.App.Services;
 using Lumio.Camera;
 using Lumio.Core.Camera;
 using Lumio.Core.Localization;
 using Lumio.Core.Session;
 using Lumio.Core.Settings;
 using Lumio.Core.Storage;
+using Lumio.Core.Theming;
 using Lumio.Core.Updates;
 using Lumio.Imaging;
 using Lumio.Printing;
@@ -45,6 +47,11 @@ public sealed record EventTextFormatOption(string DisplayName, string Id)
     public override string ToString() => DisplayName;
 }
 
+public sealed record ThemeOptionItem(string DisplayName, BoothTheme Theme)
+{
+    public override string ToString() => DisplayName;
+}
+
 public partial class AdminDashboardDialog : Window
 {
     private readonly SettingsService _settingsService;
@@ -63,6 +70,7 @@ public partial class AdminDashboardDialog : Window
     private int _editingSlotIndex;
     private double _framePreviewScale = 1.0;
     private bool _updatingFrameEditor;
+    private bool _themeSelectionInitializing;
     private string? _customLogoPath;
     private readonly List<Border> _frameSlotBorders = [];
 
@@ -148,6 +156,7 @@ public partial class AdminDashboardDialog : Window
         _hardwareScanTimer?.Stop();
         _hardwareScanTimer = null;
         _printQuota.Changed -= OnPrintQuotaChanged;
+        WpfThemeApplier.Apply(_settingsService.Current.ThemeId);
     }
 
     private async void OnRefreshHardwareClick(object sender, RoutedEventArgs e)
@@ -204,6 +213,7 @@ public partial class AdminDashboardDialog : Window
         RandomFrameCheckBox.IsChecked = current.RandomFrameEnabled;
         BeautyFilterComboBox.ItemsSource = BeautyFilterLevels;
         BeautyFilterComboBox.SelectedIndex = Math.Clamp(current.BeautyFilterStrength, 0, BeautyFilterLevels.Length - 1);
+        PopulateThemeOptions(current.ThemeId);
         PopulateLanguageOptions(current.Language);
         AdminPinTextBox.Text = current.AdminPin;
         DeletePinTextBox.Text = current.DeletePin ?? string.Empty;
@@ -698,6 +708,7 @@ public partial class AdminDashboardDialog : Window
             updated.PrintQuotaLimit = quotaLimit;
 
         updated.MirrorLiveView = MirrorLiveViewCheckBox.IsChecked ?? false;
+        updated.ThemeId = (ThemeComboBox.SelectedItem as ThemeOptionItem)?.Theme.Id ?? ThemeCatalog.DefaultId;
         updated.Language = (LanguageComboBox.SelectedItem as LanguageOptionItem)?.Code ?? Localizer.Auto;
         updated.LiveViewOnlyDuringCapture = LiveViewPowerSavingCheckBox.IsChecked ?? true;
         updated.GuestLooksEnabled = GuestLooksCheckBox.IsChecked ?? true;
@@ -791,6 +802,45 @@ public partial class AdminDashboardDialog : Window
     }
 
     private bool _startNewEvent;
+
+    // ==================== VISUAL THEME ====================
+    private void PopulateThemeOptions(string? selectedId)
+    {
+        _themeSelectionInitializing = true;
+        var options = ThemeCatalog.All.Select(theme => new ThemeOptionItem(L.T(theme.NameKey), theme)).ToList();
+        ThemeComboBox.ItemsSource = options;
+        var normalized = ThemeCatalog.NormalizeId(selectedId);
+        ThemeComboBox.SelectedItem = options.FirstOrDefault(o => o.Theme.Id == normalized) ?? options[0];
+        UpdateThemePreview((ThemeComboBox.SelectedItem as ThemeOptionItem)?.Theme);
+        _themeSelectionInitializing = false;
+    }
+
+    private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var theme = (ThemeComboBox.SelectedItem as ThemeOptionItem)?.Theme;
+        UpdateThemePreview(theme);
+        if (!_themeSelectionInitializing && theme is not null)
+            WpfThemeApplier.Apply(theme);
+    }
+
+    private void UpdateThemePreview(BoothTheme? theme)
+    {
+        if (theme is null)
+            return;
+        ThemeDescriptionText.Text = L.T(theme.DescriptionKey);
+        ThemeSwatchBackground.Background = Swatch(theme.Background);
+        ThemeSwatchSurface.Background = Swatch(theme.SurfaceElevated);
+        ThemeSwatchAccent.Background = Swatch(theme.Accent);
+        ThemeSwatchHighlight.Background = Swatch(theme.AccentOrange);
+        ThemeSwatchLight.Background = Swatch(theme.AccentLight);
+    }
+
+    private static SolidColorBrush Swatch(string hex)
+    {
+        var brush = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
 
     // ==================== LANGUAGE ====================
     private void PopulateLanguageOptions(string? selectedCode)
@@ -992,10 +1042,11 @@ public partial class AdminDashboardDialog : Window
                 FramesListPanel.Children.Add(new TextBlock
                 {
                     Text = L.T(frame.IsStrip ? "Admin.FrameCategoryStrip" : "Admin.FrameCategoryClassic").ToUpperInvariant(),
-                    Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xD6, 0xCB, 0xB0)),
-                    FontWeight = FontWeights.Bold,
+                    Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                    FontFamily = (System.Windows.Media.FontFamily)FindResource("BodyFont"),
+                    FontWeight = FontWeights.SemiBold,
                     FontSize = 12,
-                    Margin = new Thickness(0, 6, 0, 0),
+                    Margin = new Thickness(0, 8, 0, 0),
                 });
             }
 
@@ -1003,14 +1054,10 @@ public partial class AdminDashboardDialog : Window
             var isActive = string.Equals(frame.Id, activeFrameId, StringComparison.OrdinalIgnoreCase);
             var row = new Border
             {
-                Background = new SolidColorBrush(isActive
-                    ? Color.FromArgb(0x30, 0xC2, 0xA5, 0x66)
-                    : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)),
-                BorderBrush = new SolidColorBrush(isActive
-                    ? Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66)
-                    : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+                Background = (System.Windows.Media.Brush)FindResource(isActive ? "GoldTintBrush" : "SurfaceElevatedBrush"),
+                BorderBrush = (System.Windows.Media.Brush)FindResource(isActive ? "AccentBrush" : "BorderBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(10),
                 Margin = new Thickness(0, 0, 0, 8),
             };
@@ -1025,12 +1072,12 @@ public partial class AdminDashboardDialog : Window
             {
                 Width = 120,
                 Height = 80,
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(2),
                 ClipToBounds = true,
-                Background = new SolidColorBrush(Color.FromArgb(0xFF, 0x20, 0x20, 0x20)),
+                Background = (System.Windows.Media.Brush)FindResource("BackgroundBrush"),
                 Child = thumbnailImage is not null
                     ? new Image { Source = thumbnailImage, Stretch = Stretch.Uniform }
-                    : new TextBlock { Text = "PNG", Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center },
+                    : new TextBlock { Text = "PNG", Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"), FontFamily = (System.Windows.Media.FontFamily)FindResource("MonoFont"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center },
             };
             Grid.SetColumn(thumbBorder, 0);
             grid.Children.Add(thumbBorder);
@@ -1039,7 +1086,8 @@ public partial class AdminDashboardDialog : Window
             info.Children.Add(new TextBlock
             {
                 Text = frame.Name,
-                Foreground = Brushes.White,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
+                FontFamily = (System.Windows.Media.FontFamily)FindResource("BodyFont"),
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 14,
                 TextWrapping = TextWrapping.Wrap,
@@ -1050,9 +1098,8 @@ public partial class AdminDashboardDialog : Window
                 Text = isActive
                     ? $"● {L.T("Admin.FrameActive")} · {categoryText} · {L.F("Admin.FrameZonesCount", frame.Slots.Count)}"
                     : $"{categoryText} · {L.F("Admin.FrameZonesCount", frame.Slots.Count)}",
-                Foreground = isActive
-                    ? new SolidColorBrush(Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66))
-                    : new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)),
+                Foreground = (System.Windows.Media.Brush)FindResource(isActive ? "AccentBrush" : "TextSecondaryBrush"),
+                FontFamily = (System.Windows.Media.FontFamily)FindResource("MonoFont"),
                 FontSize = 11,
             });
             Grid.SetColumn(info, 1);
@@ -1402,15 +1449,16 @@ public partial class AdminDashboardDialog : Window
         if (_editingFrame is null)
             return;
 
+        var accentColor = ((SolidColorBrush)FindResource("AccentBrush")).Color;
         for (var i = 0; i < _editingFrame.Slots.Count && i < _frameSlotBorders.Count; i++)
         {
             var slot = _editingFrame.Slots[i];
             var border = _frameSlotBorders[i];
             var selected = !_editingFrame.IsStrip && i == _editingSlotIndex;
             border.Background = new SolidColorBrush(selected
-                ? Color.FromArgb(0xFF, 0xFF, 0x2A, 0x2A)
-                : Color.FromArgb(0xCC, 0xD0, 0x20, 0x20));
-            border.BorderBrush = selected ? Brushes.White : null;
+                ? Color.FromArgb(0x99, accentColor.R, accentColor.G, accentColor.B)
+                : Color.FromArgb(0x55, accentColor.R, accentColor.G, accentColor.B));
+            border.BorderBrush = selected ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush") : null;
             border.BorderThickness = selected ? new Thickness(2) : new Thickness(0);
             Canvas.SetLeft(border, slot.X * _framePreviewScale);
             Canvas.SetTop(border, slot.Y * _framePreviewScale);

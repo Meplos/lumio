@@ -9,6 +9,15 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        try
+        {
+            var settings = new Lumio.Core.Settings.SettingsService(new Lumio.Core.Settings.SettingsStore());
+            Theming.AvaloniaThemeApplier.Apply(settings.Current.ThemeId);
+        }
+        catch
+        {
+            // A broken settings file must never prevent the app from starting.
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()

@@ -6,7 +6,7 @@
         Icon="avares://Lumio.App.Shared/Assets/app.ico"
         WindowState="FullScreen"
         Background="{StaticResource BackgroundBrush}"
-        FontFamily="{StaticResource DisplayFont}">
+        FontFamily="{StaticResource BodyFont}" Foreground="{StaticResource TextPrimaryBrush}">
 
     <views:MainView x:Name="MainBoothView" />
 </Window>

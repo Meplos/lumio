@@ -66,6 +66,9 @@ public sealed class BoothSettings
     /// <summary>UI language code ("de", "en", a custom translation) or "auto" for the system language.</summary>
     public string Language { get; set; } = Lumio.Core.Localization.Localizer.Auto;
 
+    /// <summary>Visual theme id (see <see cref="Lumio.Core.Theming.ThemeCatalog"/>).</summary>
+    public string ThemeId { get; set; } = Lumio.Core.Theming.ThemeCatalog.DefaultId;
+
     public int CountdownSeconds { get; set; } = 3;
 
     /// <summary>Pause between series shots in seconds.</summary>
@@ -196,6 +199,7 @@ public sealed class BoothSettings
         VideoMessageDurationSeconds = Math.Clamp(VideoMessageDurationSeconds, MinVideoDuration, MaxVideoDuration);
 
         BeautyFilterStrength = Math.Clamp(BeautyFilterStrength, 0, 3);
+        ThemeId = Lumio.Core.Theming.ThemeCatalog.NormalizeId(ThemeId);
         CustomLogoPath = string.IsNullOrWhiteSpace(CustomLogoPath) ? null : CustomLogoPath.Trim();
         if (CustomLogoPath is null)
             EmbedLogoOnPhotos = false;

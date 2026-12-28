@@ -1,5 +1,8 @@
+using System.Globalization;
 using Lumio.Core.Camera;
 using Lumio.Core.Settings;
+using Lumio.Core.Theming;
+using SkiaSharp;
 
 namespace Lumio.Camera;
 
@@ -45,7 +48,7 @@ public sealed class CameraManager : IAsyncDisposable
             {
                 await camera.DisposeAsync().ConfigureAwait(false);
                 FallbackReason = ex.Message;
-                camera = new SimulatedCamera();
+                camera = new SimulatedCamera(ThemeAccents(settings));
                 await camera.ConnectAsync(cancellationToken).ConfigureAwait(false);
                 _activeKey = null; // retry the real camera next time
             }
@@ -97,14 +100,33 @@ public sealed class CameraManager : IAsyncDisposable
         {
             CameraBackend.Webcam => new WebcamCamera(settings.WebcamDeviceId),
             CameraBackend.Dslr or CameraBackend.Nikon => new DslrCamera(settings),
-            _ => new SimulatedCamera(),
+            _ => new SimulatedCamera(ThemeAccents(settings)),
         };
     }
 
+    private static SKColor[] ThemeAccents(BoothSettings settings)
+    {
+        var theme = ThemeCatalog.Get(settings.ThemeId);
+        return [ParseColor(theme.Accent), ParseColor(theme.AccentOrange), ParseColor(theme.DeepAccent)];
+    }
+
+    private static SKColor ParseColor(string hex)
+    {
+        var value = hex.Trim().TrimStart('#');
+        if (value.Length == 8)
+            value = value[2..];
+        return value.Length == 6 && uint.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb)
+            ? new SKColor((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)
+            : PartyScene.DefaultAccents[0];
+    }
+
     private static string BuildKey(BoothSettings settings) =>
-        settings.CameraBackend == CameraBackend.Webcam
-            ? $"webcam:{settings.WebcamDeviceId}"
-            : settings.CameraBackend.ToString();
+        settings.CameraBackend switch
+        {
+            CameraBackend.Webcam => $"webcam:{settings.WebcamDeviceId}",
+            CameraBackend.Simulated => $"simulated:{ThemeCatalog.NormalizeId(settings.ThemeId)}",
+            _ => settings.CameraBackend.ToString(),
+        };
 
     private async Task DisposeCurrentAsync()
     {

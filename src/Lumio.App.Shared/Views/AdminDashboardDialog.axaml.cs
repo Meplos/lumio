@@ -12,11 +12,13 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Lumio.App.Avalonia.Theming;
 using Lumio.Camera;
 using Lumio.Core.Camera;
 using Lumio.Core.Localization;
 using Lumio.Core.Settings;
 using Lumio.Core.Storage;
+using Lumio.Core.Theming;
 using Lumio.Core.Updates;
 using Lumio.Imaging;
 using Lumio.Printing;
@@ -54,6 +56,11 @@ public sealed record EventTextFormatOption(string DisplayName, string Id)
     public override string ToString() => DisplayName;
 }
 
+public sealed record ThemeOptionItem(string DisplayName, BoothTheme Theme)
+{
+    public override string ToString() => DisplayName;
+}
+
 public partial class AdminDashboardDialog : UserControl
 {
     private readonly SettingsService _settingsService;
@@ -75,6 +82,7 @@ public partial class AdminDashboardDialog : UserControl
     private int _editingSlotIndex;
     private double _framePreviewScale = 1.0;
     private bool _updatingFrameEditor;
+    private bool _themeSelectionInitializing;
     private string? _customLogoPath;
     private Bitmap? _logoPreviewBitmap;
     private Bitmap? _framePreviewBitmap;
@@ -135,6 +143,7 @@ public partial class AdminDashboardDialog : UserControl
             _hardwareScanTimer = null;
             _printQuota.Changed -= OnPrintQuotaChanged;
             _simulatedPrinter.Changed -= OnSimulatedPrinterChanged;
+            AvaloniaThemeApplier.Apply(_settingsService.Current.ThemeId);
             DisposeFrameBitmaps();
             DisposeLogoBitmap();
         };
@@ -198,6 +207,7 @@ public partial class AdminDashboardDialog : UserControl
         RandomFrameCheckBox.IsChecked = current.RandomFrameEnabled;
         BeautyFilterComboBox.ItemsSource = BeautyFilterLevels;
         BeautyFilterComboBox.SelectedIndex = Math.Clamp(current.BeautyFilterStrength, 0, BeautyFilterLevels.Length - 1);
+        PopulateThemeOptions(current.ThemeId);
         PopulateLanguageOptions(current.Language);
         AdminPinTextBox.Text = current.AdminPin;
         DeletePinTextBox.Text = current.DeletePin ?? string.Empty;
@@ -542,6 +552,7 @@ public partial class AdminDashboardDialog : UserControl
             copy.PrintQuotaLimit = limit;
         copy.BorderlessPrint = BorderlessPrintCheckBox.IsChecked ?? true;
         copy.MirrorLiveView = MirrorLiveViewCheckBox.IsChecked ?? false;
+        copy.ThemeId = (ThemeComboBox.SelectedItem as ThemeOptionItem)?.Theme.Id ?? ThemeCatalog.DefaultId;
         copy.Language = (LanguageComboBox.SelectedItem as LanguageOptionItem)?.Code ?? Localizer.Auto;
         copy.LiveViewOnlyDuringCapture = LiveViewPowerSavingCheckBox.IsChecked ?? true;
         copy.GuestLooksEnabled = GuestLooksCheckBox.IsChecked ?? true;
@@ -648,6 +659,37 @@ public partial class AdminDashboardDialog : UserControl
         LanguageFolderText.Text = L.F("Admin.LanguageFolderHint", Localizer.Instance.CustomFolder);
         // On iPad and Android the folder is not reachable by hand: import is the way there
         LanguageFolderText.IsVisible = !OperatingSystem.IsIOS() && !OperatingSystem.IsAndroid();
+    }
+
+    private void PopulateThemeOptions(string? selectedId)
+    {
+        _themeSelectionInitializing = true;
+        var options = ThemeCatalog.All.Select(theme => new ThemeOptionItem(L.T(theme.NameKey), theme)).ToList();
+        ThemeComboBox.ItemsSource = options;
+        var normalized = ThemeCatalog.NormalizeId(selectedId);
+        ThemeComboBox.SelectedItem = options.FirstOrDefault(o => o.Theme.Id == normalized) ?? options[0];
+        UpdateThemePreview((ThemeComboBox.SelectedItem as ThemeOptionItem)?.Theme);
+        _themeSelectionInitializing = false;
+    }
+
+    private void OnThemeSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var theme = (ThemeComboBox.SelectedItem as ThemeOptionItem)?.Theme;
+        UpdateThemePreview(theme);
+        if (!_themeSelectionInitializing && theme is not null)
+            AvaloniaThemeApplier.Apply(theme);
+    }
+
+    private void UpdateThemePreview(BoothTheme? theme)
+    {
+        if (theme is null)
+            return;
+        ThemeDescriptionText.Text = L.T(theme.DescriptionKey);
+        ThemeSwatchBackground.Background = new SolidColorBrush(Color.Parse(theme.Background));
+        ThemeSwatchSurface.Background = new SolidColorBrush(Color.Parse(theme.SurfaceElevated));
+        ThemeSwatchAccent.Background = new SolidColorBrush(Color.Parse(theme.Accent));
+        ThemeSwatchHighlight.Background = new SolidColorBrush(Color.Parse(theme.AccentOrange));
+        ThemeSwatchLight.Background = new SolidColorBrush(Color.Parse(theme.AccentLight));
     }
 
     private void OnLanguageSelectionChanged(object? sender, SelectionChangedEventArgs e) => UpdateRemoveLanguageButton();
@@ -1019,6 +1061,19 @@ public partial class AdminDashboardDialog : UserControl
         _framePreviewBitmap = null;
     }
 
+    private static IBrush ThemeBrush(string key)
+    {
+        if (Application.Current is { } app && app.TryGetResource(key, null, out var value) && value is IBrush brush)
+            return brush;
+        return Brushes.Transparent;
+    }
+
+    private static IBrush AccentWithAlpha(byte alpha)
+    {
+        var accent = (ThemeBrush("AccentBrush") as ISolidColorBrush)?.Color ?? Color.Parse("#C6A66A");
+        return new SolidColorBrush(Color.FromArgb(alpha, accent.R, accent.G, accent.B));
+    }
+
     private void PopulateFramesList()
     {
         foreach (var thumbnail in _frameThumbnails)
@@ -1044,9 +1099,9 @@ public partial class AdminDashboardDialog : UserControl
                 {
                     Text = L.T(frame.IsStrip ? "Admin.FrameCategoryStrip" : "Admin.FrameCategoryClassic").ToUpperInvariant(),
                     FontSize = 12,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xD6, 0xCB, 0xB0)),
-                    Margin = new Thickness(0, 6, 0, 0),
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = ThemeBrush("TextSecondaryBrush"),
+                    Margin = new Thickness(0, 8, 0, 0),
                 });
             }
 
@@ -1054,10 +1109,10 @@ public partial class AdminDashboardDialog : UserControl
             var isActive = string.Equals(frame.Id, activeFrameId, StringComparison.OrdinalIgnoreCase);
             var row = new Border
             {
-                Background = new SolidColorBrush(isActive ? Color.FromArgb(0x30, 0xC2, 0xA5, 0x66) : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)),
-                BorderBrush = new SolidColorBrush(isActive ? Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66) : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+                Background = isActive ? ThemeBrush("GoldTintBrush") : ThemeBrush("SurfaceElevatedBrush"),
+                BorderBrush = isActive ? ThemeBrush("AccentBrush") : ThemeBrush("BorderBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(10),
             };
 
@@ -1096,9 +1151,9 @@ public partial class AdminDashboardDialog : UserControl
             {
                 Width = 120,
                 Height = 80,
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(2),
                 ClipToBounds = true,
-                Background = new SolidColorBrush(Color.FromArgb(0xFF, 0x20, 0x20, 0x20)),
+                Background = ThemeBrush("BackgroundBrush"),
                 Child = thumbnailControl,
             };
             Grid.SetColumn(thumbBorder, 0);
@@ -1108,7 +1163,7 @@ public partial class AdminDashboardDialog : UserControl
             info.Children.Add(new TextBlock
             {
                 Text = frame.Name,
-                Foreground = Brushes.White,
+                Foreground = ThemeBrush("TextPrimaryBrush"),
                 FontWeight = FontWeight.SemiBold,
                 FontSize = 14,
                 TextWrapping = TextWrapping.Wrap,
@@ -1119,9 +1174,7 @@ public partial class AdminDashboardDialog : UserControl
                 Text = isActive
                     ? $"● {L.T("Admin.FrameActive")} · {categoryText} · {L.F("Admin.FrameZonesCount", frame.Slots.Count)}"
                     : $"{categoryText} · {L.F("Admin.FrameZonesCount", frame.Slots.Count)}",
-                Foreground = isActive
-                    ? new SolidColorBrush(Color.FromArgb(0xFF, 0xC2, 0xA5, 0x66))
-                    : new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)),
+                Foreground = isActive ? ThemeBrush("AccentBrush") : ThemeBrush("TextSecondaryBrush"),
                 FontSize = 11,
             });
             Grid.SetColumn(info, 1);
@@ -1487,10 +1540,8 @@ public partial class AdminDashboardDialog : UserControl
             var slot = _editingFrame.Slots[i];
             var border = _frameSlotBorders[i];
             var selected = !_editingFrame.IsStrip && i == _editingSlotIndex;
-            border.Background = new SolidColorBrush(selected
-                ? Color.FromArgb(0xFF, 0xFF, 0x2A, 0x2A)
-                : Color.FromArgb(0xCC, 0xD0, 0x20, 0x20));
-            border.BorderBrush = selected ? Brushes.White : null;
+            border.Background = selected ? AccentWithAlpha(0x99) : AccentWithAlpha(0x55);
+            border.BorderBrush = selected ? ThemeBrush("TextPrimaryBrush") : null;
             border.BorderThickness = selected ? new Thickness(2) : new Thickness(0);
             Canvas.SetLeft(border, slot.X * _framePreviewScale);
             Canvas.SetTop(border, slot.Y * _framePreviewScale);

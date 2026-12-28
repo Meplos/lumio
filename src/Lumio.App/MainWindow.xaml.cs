@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -370,6 +370,9 @@ public partial class MainWindow : Window
 
     private void ApplySettings(BoothSettings settings)
     {
+        WpfThemeApplier.Apply(settings.ThemeId);
+        if (ActualWidth > 0 && ActualHeight > 0)
+            UpdateBackdrop(new Size(ActualWidth, ActualHeight));
         EventTitleText.Text = settings.EventName.ToUpperInvariant();
         LiveViewScaleTransform.ScaleX = settings.MirrorLiveView ? -1 : 1;
         UpdateModeSelectorButtons();
@@ -382,6 +385,7 @@ public partial class MainWindow : Window
         Dispatcher.InvokeAsync(async () =>
         {
             ApplySettings(newSettings);
+            UpdateBackdrop(new Size(ActualWidth, ActualHeight));
             await InitializeCameraAsync();
         });
     }
@@ -425,17 +429,18 @@ public partial class MainWindow : Window
             }
         }
 
-        var accentBrush = (Brush)FindResource("AccentOrangeBrush");
+        var accentBrush = (Brush)FindResource("AccentBrush");
+        var highlightBrush = (Brush)FindResource("AccentOrangeBrush");
         var glassBorderBrush = (Brush)FindResource("GlassBorderBrush");
         var primaryText = (Brush)FindResource("TextPrimaryBrush");
-        var selectedBackground = new SolidColorBrush(Color.FromArgb(0x38, 0xF5, 0xC5, 0x42));
+        var selectedBackground = (Brush)FindResource("GoldTintBrush");
 
         void StyleModeButton(Button button, bool selected)
         {
             button.BorderBrush = selected ? accentBrush : glassBorderBrush;
-            button.Foreground = selected ? accentBrush : primaryText;
+            button.Foreground = selected ? highlightBrush : primaryText;
             button.Background = selected ? selectedBackground : Brushes.Transparent;
-            button.FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold;
+            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Medium;
         }
 
         StyleModeButton(ModeSingleButton, _activeMode == BoothMode.SinglePhoto);
@@ -447,27 +452,27 @@ public partial class MainWindow : Window
         switch (_activeMode)
         {
             case BoothMode.SinglePhoto:
-                StartButtonIcon.Text = "📸";
+                StartButtonIcon.Data = (Geometry)FindResource("IconCamera");
                 StartButtonLabel.Text = L.T("Start.Photo");
                 StartSubtitleText.Text = L.T("Main.StartHint");
                 break;
             case BoothMode.CollageStrip:
-                StartButtonIcon.Text = "🎞️";
+                StartButtonIcon.Data = (Geometry)FindResource("IconFilm");
                 StartButtonLabel.Text = L.T("Start.StripWin");
                 StartSubtitleText.Text = L.T("Start.HintStrip");
                 break;
             case BoothMode.Gif:
-                StartButtonIcon.Text = "🎬";
+                StartButtonIcon.Data = (Geometry)FindResource("IconClapperboard");
                 StartButtonLabel.Text = L.T("Start.Gif");
                 StartSubtitleText.Text = L.T("Start.HintGif");
                 break;
             case BoothMode.Boomerang:
-                StartButtonIcon.Text = "⚡";
+                StartButtonIcon.Data = (Geometry)FindResource("IconRepeat");
                 StartButtonLabel.Text = L.T("Start.Boomerang");
                 StartSubtitleText.Text = L.T("Start.HintBoomerang");
                 break;
             case BoothMode.VideoMessage:
-                StartButtonIcon.Text = "📹";
+                StartButtonIcon.Data = (Geometry)FindResource("IconVideo");
                 StartButtonLabel.Text = L.T("Start.Video");
                 StartSubtitleText.Text = L.T("Start.HintVideo");
                 break;
@@ -1089,13 +1094,14 @@ public partial class MainWindow : Window
         {
             var image = new Image { Width = 96, Height = 66, Stretch = Stretch.UniformToFill };
             var panel = new StackPanel();
-            panel.Children.Add(new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = image });
+            panel.Children.Add(new Border { CornerRadius = new CornerRadius(2), ClipToBounds = true, Child = image });
             panel.Children.Add(new TextBlock
             {
                 Text = name,
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.White,
+                FontFamily = (FontFamily)FindResource("BodyFont"),
+                FontSize = 13,
+                FontWeight = FontWeights.Medium,
+                Foreground = (Brush)FindResource("TextPrimaryBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 5, 0, 0),
             });
@@ -1104,10 +1110,10 @@ public partial class MainWindow : Window
             {
                 Content = panel,
                 Tag = look,
-                Padding = new Thickness(5),
-                Margin = new Thickness(5, 0, 5, 0),
+                Padding = new Thickness(4),
+                Margin = new Thickness(4, 0, 4, 0),
                 Background = (Brush)FindResource("GlassBrush"),
-                BorderThickness = new Thickness(2),
+                BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand,
             };
             button.Click += (_, _) => _ = SelectLookAsync(look);
@@ -1361,11 +1367,12 @@ public partial class MainWindow : Window
 
     private (int Width, int Height) _backdropPixels;
     private int _backdropGeneration;
+    private string? _backdropAccentKey;
 
     /// <summary>
     /// Renders the party backdrop in the window's real pixel resolution (incl. Windows display scaling, up to 4K),
-    /// so the light strings and bulbs stay crisp in fullscreen. Only re-rendered when the orientation changes or
-    /// the window got noticeably bigger.
+    /// so the light strings and bulbs stay crisp in fullscreen. Only re-rendered when the orientation or the active
+    /// theme accents change, or the window got noticeably bigger.
     /// </summary>
     private void UpdateBackdrop(Size size)
     {
@@ -1380,17 +1387,22 @@ public partial class MainWindow : Window
         var width = Math.Max(16, (int)(pixelWidth * cap));
         var height = Math.Max(16, (int)(pixelHeight * cap));
 
+        var accents = GetThemeAccents();
+        var accentKey = string.Join(",", accents.Select(color => color.ToString()));
         var sameOrientation = (width > height) == (_backdropPixels.Width > _backdropPixels.Height);
-        if (sameOrientation && Math.Max(width, height) <= Math.Max(_backdropPixels.Width, _backdropPixels.Height) * 1.1)
+        if (sameOrientation
+            && accentKey == _backdropAccentKey
+            && Math.Max(width, height) <= Math.Max(_backdropPixels.Width, _backdropPixels.Height) * 1.1)
             return;
         _backdropPixels = (width, height);
+        _backdropAccentKey = accentKey;
 
         var generation = ++_backdropGeneration;
         _ = Task.Run(() =>
         {
             try
             {
-                var (background, bulbsA, bulbsB) = PartyScene.RenderLayeredPng(width, height);
+                var (background, bulbsA, bulbsB) = PartyScene.RenderLayeredPng(width, height, accents);
                 Dispatcher.InvokeAsync(() =>
                 {
                     if (generation != _backdropGeneration)
@@ -1443,17 +1455,45 @@ public partial class MainWindow : Window
         return bitmap;
     }
 
+    /// <summary>Accent colors of the active WPF theme, used to tint the party garlands.</summary>
+    private SKColor[] GetThemeAccents()
+    {
+        var colors = new List<SKColor>();
+        void AddColor(System.Windows.Media.Color color)
+        {
+            var skColor = new SKColor(color.R, color.G, color.B, color.A);
+            if (colors.All(existing => existing != skColor))
+                colors.Add(skColor);
+        }
+
+        foreach (var key in new[] { "AccentGradientBrush", "AccentVioletBrush", "AccentPinkBrush", "AccentBrush", "AccentOrangeBrush" })
+        {
+            switch (TryFindResource(key))
+            {
+                case SolidColorBrush solid:
+                    AddColor(solid.Color);
+                    break;
+                case GradientBrush gradient:
+                    foreach (var stop in gradient.GradientStops)
+                        AddColor(stop.Color);
+                    break;
+            }
+        }
+
+        return colors.Count > 0 ? colors.ToArray() : PartyScene.DefaultAccents.ToArray();
+    }
+
     private bool _bulbAnimationRunning;
 
-    /// <summary>Lets the fairy lights twinkle by fading the two bulb layers against each other (GPU composited).</summary>
+    /// <summary>Lets the fairy lights breathe by gently fading the two bulb layers against each other (GPU composited).</summary>
     private void StartBulbAnimation()
     {
         if (_bulbAnimationRunning)
             return;
         _bulbAnimationRunning = true;
 
-        AnimateBulbs(IdleBulbsAImage, from: 1.0, to: 0.25, seconds: 1.7);
-        AnimateBulbs(IdleBulbsBImage, from: 0.3, to: 1.0, seconds: 2.1);
+        AnimateBulbs(IdleBulbsAImage, from: 0.72, to: 1.0, seconds: 3.9);
+        AnimateBulbs(IdleBulbsBImage, from: 0.76, to: 1.0, seconds: 4.6);
     }
 
     private static void AnimateBulbs(UIElement layer, double from, double to, double seconds)

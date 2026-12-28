@@ -241,8 +241,8 @@ public partial class MainView : UserControl
         // Size-dependent limits
         StartSubtitleText.MaxWidth = Math.Max(200, width - 48);
         EventTitleBorder.MaxWidth = Math.Max(160, width - 48);
-        EventTitleText.MaxWidth = Math.Max(120, width - 120);
-        EventTitleText.FontSize = portrait ? 46 : 72;
+        EventTitleText.MaxWidth = Math.Max(120, width - 180);
+        EventTitleText.FontSize = portrait ? 32 : 44;
         CameraStatusText.MaxWidth = Math.Max(100, width - 230);
         var previewWidth = Math.Min(480, width - 48);
         SeriesPreviewBorder.Width = previewWidth;
@@ -254,7 +254,10 @@ public partial class MainView : UserControl
 
         UpdateIdleLayout();
 
+        // Mode buttons: one row in landscape, 2 equal columns x 3 rows in portrait
         Button[] modeButtons = [ModeSingleButton, ModeStripButton, ModeGifButton, ModeBoomerangButton, ModeVideoButton];
+        ModeSelectorGrid.HorizontalAlignment = portrait ? global::Avalonia.Layout.HorizontalAlignment.Stretch : global::Avalonia.Layout.HorizontalAlignment.Center;
+        ModeSelectorGrid.MaxWidth = portrait ? 520 : double.PositiveInfinity;
         var columns = portrait ? 2 : modeButtons.Length;
         ModeSelectorGrid.ColumnDefinitions.Clear();
         ModeSelectorGrid.RowDefinitions.Clear();
@@ -267,17 +270,17 @@ public partial class MainView : UserControl
             PlaceInGrid(modeButtons[i], row: i / columns, column: i % columns);
             modeButtons[i].HorizontalAlignment = portrait ? global::Avalonia.Layout.HorizontalAlignment.Stretch : global::Avalonia.Layout.HorizontalAlignment.Left;
             modeButtons[i].HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Center;
-            modeButtons[i].FontSize = portrait ? 24 : 32;
-            modeButtons[i].Padding = portrait ? new Thickness(22, 16) : new Thickness(40, 22);
+            modeButtons[i].FontSize = portrait ? 14 : 15;
+            modeButtons[i].Padding = portrait ? new Thickness(10, 11) : new Thickness(18, 12);
         }
 
         // Start button: imposing and comfortable to tap on touchscreens
-        StartCaptureButton.Height = portrait ? 128 : 168;
-        StartCaptureButton.MinWidth = portrait ? 320 : 680;
-        StartCaptureButton.CornerRadius = new CornerRadius(portrait ? 64 : 84);
-        StartCaptureButton.Padding = portrait ? new Thickness(48, 0) : new Thickness(100, 0);
-        StartButtonLabel.FontSize = portrait ? 42 : 60;
-        StopRecordingLabel.FontSize = portrait ? 24 : 30;
+        StartCaptureButton.Height = portrait ? 76 : 88;
+        StartCaptureButton.MinWidth = portrait ? 280 : 420;
+        StartCaptureButton.CornerRadius = new CornerRadius(4);
+        StartCaptureButton.Padding = portrait ? new Thickness(28, 0) : new Thickness(48, 0);
+        StartButtonLabel.FontSize = portrait ? 22 : 26;
+        StopRecordingLabel.FontSize = portrait ? 16 : 18;
 
         // Review bar: one row in landscape; status on top and both buttons side by side below in portrait
         ReviewActionsGrid.ColumnDefinitions.Clear();
@@ -332,11 +335,12 @@ public partial class MainView : UserControl
 
     private PixelSize _backdropPixels;
     private int _backdropGeneration;
+    private string? _backdropAccentKey;
 
     /// <summary>
     /// Renders the party backdrop in the screen's real pixel resolution (incl. display scaling, up to 4K), so the
-    /// light strings and bulbs stay crisp in fullscreen. Only re-rendered when the orientation changes or the
-    /// screen got noticeably bigger.
+    /// light strings and bulbs stay crisp in fullscreen. Only re-rendered when the orientation or the active theme
+    /// accents change, or the screen got noticeably bigger.
     /// </summary>
     private void UpdateBackdrop(Size size)
     {
@@ -344,17 +348,22 @@ public partial class MainView : UserControl
             return;
 
         var (width, height) = BackdropPixels(size.Width, size.Height, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0);
+        var accents = GetThemeAccents();
+        var accentKey = string.Join(",", accents.Select(color => color.ToString()));
         var sameOrientation = (width > height) == (_backdropPixels.Width > _backdropPixels.Height);
-        if (sameOrientation && Math.Max(width, height) <= Math.Max(_backdropPixels.Width, _backdropPixels.Height) * 1.1)
+        if (sameOrientation
+            && accentKey == _backdropAccentKey
+            && Math.Max(width, height) <= Math.Max(_backdropPixels.Width, _backdropPixels.Height) * 1.1)
             return;
         _backdropPixels = new PixelSize(width, height);
+        _backdropAccentKey = accentKey;
 
         var generation = ++_backdropGeneration;
         _ = Task.Run(() =>
         {
             try
             {
-                var (background, bulbsA, bulbsB) = PartyScene.RenderLayeredPng(width, height);
+                var (background, bulbsA, bulbsB) = PartyScene.RenderLayeredPng(width, height, accents);
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (generation != _backdropGeneration)
@@ -388,9 +397,44 @@ public partial class MainView : UserControl
         return new Bitmap(stream);
     }
 
+    /// <summary>Accent colors of the active Avalonia theme, used to tint the party garlands.</summary>
+    private SKColor[] GetThemeAccents()
+    {
+        var colors = new List<SKColor>();
+        void AddColor(Color color)
+        {
+            var skColor = new SKColor(color.R, color.G, color.B, color.A);
+            if (colors.All(existing => existing != skColor))
+                colors.Add(skColor);
+        }
+
+        foreach (var key in new[] { "AccentGradientBrush", "AccentVioletBrush", "AccentPinkBrush", "AccentBrush", "AccentOrangeBrush" })
+        {
+            try
+            {
+                switch (this.FindResource(key))
+                {
+                    case ISolidColorBrush solid:
+                        AddColor(solid.Color);
+                        break;
+                    case LinearGradientBrush gradient:
+                        foreach (var stop in gradient.GradientStops)
+                            AddColor(stop.Color);
+                        break;
+                }
+            }
+            catch
+            {
+                // Optional resource: not every platform theme defines every accent key.
+            }
+        }
+
+        return colors.Count > 0 ? colors.ToArray() : PartyScene.DefaultAccents.ToArray();
+    }
+
     /// <summary>
-    /// Lets the fairy lights twinkle by fading the two bulb layers against each other. Runs at ~12 fps and only
-    /// while the backdrop is actually visible (no live view), so it costs next to nothing.
+    /// Lets the fairy lights breathe by gently fading the two bulb layers against each other. Runs at ~12 fps and
+    /// only while the backdrop is actually visible (no live view), so it costs next to nothing.
     /// </summary>
     private void StartBulbAnimation()
     {
@@ -405,8 +449,8 @@ public partial class MainView : UserControl
                 return;
 
             var t = (Environment.TickCount64 - start) / 1000.0;
-            IdleBulbsAImage.Opacity = 0.6 + 0.4 * Math.Sin(t * 1.9);
-            IdleBulbsBImage.Opacity = 0.6 + 0.4 * Math.Sin(t * 1.9 + Math.PI * 0.85 + 0.3 * Math.Sin(t * 0.37));
+            IdleBulbsAImage.Opacity = 0.86 + 0.14 * Math.Sin(t * 0.8);
+            IdleBulbsBImage.Opacity = 0.86 + 0.14 * Math.Sin(t * 0.68 + 2.2);
         };
         _bulbTimer.Start();
     }
@@ -427,6 +471,7 @@ public partial class MainView : UserControl
 
     private void InitializeBooth()
     {
+        Lumio.App.Avalonia.Theming.AvaloniaThemeApplier.Apply(_settingsService.Current.ThemeId);
         UpdateLiveViewMirror();
         EventTitleText.Text = _settingsService.Current.EventName.ToUpperInvariant();
         UpdateModeButtons();
@@ -1382,17 +1427,17 @@ public partial class MainView : UserControl
                 Margin = new Thickness(4),
                 HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
-                CornerRadius = new CornerRadius(14),
+                CornerRadius = new CornerRadius(4),
                 Background = (IBrush)this.FindResource("GlassBrush")!,
-                BorderThickness = new Thickness(2),
+                BorderThickness = new Thickness(1),
                 Tag = look,
                 Content = new StackPanel
                 {
                     Spacing = 4,
                     Children =
                     {
-                        new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = preview },
-                        new TextBlock { Text = name, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center },
+                        new Border { CornerRadius = new CornerRadius(2), ClipToBounds = true, Child = preview },
+                        new TextBlock { Text = name, FontSize = 12, FontWeight = FontWeight.Medium, Foreground = (IBrush)this.FindResource("TextPrimaryBrush")!, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center },
                     },
                 },
             };
@@ -1623,19 +1668,7 @@ public partial class MainView : UserControl
             }
         }
 
-        void StyleModeButton(Button button, bool selected)
-        {
-            button.BorderBrush = selected
-                ? (IBrush)this.FindResource("AccentOrangeBrush")!
-                : (IBrush)this.FindResource("GlassBorderBrush")!;
-            button.Foreground = selected
-                ? (IBrush)this.FindResource("AccentOrangeBrush")!
-                : (IBrush)this.FindResource("TextPrimaryBrush")!;
-            button.Background = selected
-                ? new SolidColorBrush(Color.FromArgb(0x38, 0xF5, 0xC5, 0x42))
-                : Brushes.Transparent;
-            button.FontWeight = selected ? FontWeight.Bold : FontWeight.SemiBold;
-        }
+        void StyleModeButton(Button button, bool selected) => button.Classes.Set("active", selected);
         StyleModeButton(ModeSingleButton, _activeMode == BoothMode.SinglePhoto);
         StyleModeButton(ModeStripButton, _activeMode == BoothMode.CollageStrip);
         StyleModeButton(ModeGifButton, _activeMode == BoothMode.Gif);
@@ -1650,13 +1683,13 @@ public partial class MainView : UserControl
             BoothMode.VideoMessage => L.T("Start.Video"),
             _ => L.T("Start.Photo")
         };
-        StartButtonIcon.Text = _activeMode switch
+        StartButtonIcon.Data = _activeMode switch
         {
-            BoothMode.CollageStrip => "🎞️",
-            BoothMode.Gif => "🎬",
-            BoothMode.Boomerang => "⚡",
-            BoothMode.VideoMessage => "📹",
-            _ => "📸"
+            BoothMode.CollageStrip => (Geometry)this.FindResource("IconFilm")!,
+            BoothMode.Gif => (Geometry)this.FindResource("IconClapperboard")!,
+            BoothMode.Boomerang => (Geometry)this.FindResource("IconRepeat")!,
+            BoothMode.VideoMessage => (Geometry)this.FindResource("IconVideo")!,
+            _ => (Geometry)this.FindResource("IconCamera")!
         };
     }
 
@@ -1968,11 +2001,13 @@ public partial class MainView : UserControl
             }
             else
             {
+                Lumio.App.Avalonia.Theming.AvaloniaThemeApplier.Apply(_settingsService.Current.ThemeId);
                 UpdateLiveViewMirror();
                 EventTitleText.Text = _settingsService.Current.EventName.ToUpperInvariant();
                 SetMode(_activeMode);
                 UpdateModeButtons();
                 RefreshGalleryCorner();
+                UpdateBackdrop(Bounds.Size);
                 UpdateReviewPrintControls();
                 await StartCameraAsync();
             }

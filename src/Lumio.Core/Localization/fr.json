@@ -600,6 +600,18 @@
     "Admin.SimWindowSubtitle": "Écran de l’imprimante simulée",
     "Admin.SimLaunchWindow": "Ouvrir l’écran de l’imprimante simulée",
     "Admin.SimClose": "Fermer",
-    "Print.SimPrintingCopies": "Impression en cours – {0} feuille(s)…"
+    "Print.SimPrintingCopies": "Impression en cours – {0} feuille(s)…",
+    "Admin.ThemeSection": "THÈME VISUEL",
+    "Admin.ThemeHint": "Choisissez l’ambiance de l’événement, de l’écran d’accueil et de l’interface.",
+    "Theme.Chic": "Chic – Noir & Or",
+    "Theme.Chic.Description": "Noir profond et or lumineux – élégant pour mariages et galas.",
+    "Theme.Festive": "Festif – Nuit pétillante",
+    "Theme.Festive.Description": "Violet sombre, rose lumineux et or chaud pour les soirées festives.",
+    "Theme.Manga": "Manga – Encre & Rouge",
+    "Theme.Manga.Description": "Noir et blanc contrasté avec un rouge vif, esprit manga.",
+    "Theme.PopArt": "Pop Art – Couleurs vives",
+    "Theme.PopArt.Description": "Jaune, rose et cyan éclatants pour un événement graphique et joyeux.",
+    "Theme.Romantic": "Romantique – Rose poudré",
+    "Theme.Romantic.Description": "Rose poudré et champagne sur fond sombre pour les fêtes romantiques."
   }
 }

@@ -29,6 +29,7 @@ public partial class App : Application
             var cameraManager = new CameraManager();
             var workflow = new PhotoCaptureWorkflow(storage, timeProvider);
             var printService = new Lumio.Printing.SelphyPrintService();
+            Services.WpfThemeApplier.Apply(settingsService.Current.ThemeId);
 
             var mainWindow = new MainWindow(settingsService, storage, cameraManager, workflow, printService);
             mainWindow.Show();

@@ -600,6 +600,18 @@
     "Admin.SimWindowSubtitle": "Simulated printer screen",
     "Admin.SimLaunchWindow": "Open simulated printer screen",
     "Admin.SimClose": "Close",
-    "Print.SimPrintingCopies": "Printing – {0} sheet(s)…"
+    "Print.SimPrintingCopies": "Printing – {0} sheet(s)…",
+    "Admin.ThemeSection": "VISUAL THEME",
+    "Admin.ThemeHint": "Choose the atmosphere for the event, welcome screen and interface.",
+    "Theme.Chic": "Chic – Black & Gold",
+    "Theme.Chic.Description": "Deep black with luminous gold – elegant for weddings and galas.",
+    "Theme.Festive": "Festive – Sparkling Night",
+    "Theme.Festive.Description": "Dark purple with luminous pink and warm gold for parties.",
+    "Theme.Manga": "Manga – Ink & Red",
+    "Theme.Manga.Description": "High-contrast black and white with bold red in a manga style.",
+    "Theme.PopArt": "Pop Art – Bold Colors",
+    "Theme.PopArt.Description": "Vivid yellow, pink and cyan for a lively, graphic event.",
+    "Theme.Romantic": "Romantic – Blush Pink",
+    "Theme.Romantic.Description": "Soft blush pink and champagne on a dark base for romantic celebrations."
   }
 }

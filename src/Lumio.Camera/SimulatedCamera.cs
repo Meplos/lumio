@@ -16,9 +16,28 @@ public sealed class SimulatedCamera : ICameraService
     private const int PhotoHeight = 2400;
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private IReadOnlyList<SKColor> _accents = PartyScene.DefaultAccents;
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
     private CameraStatus _status;
+
+    public SimulatedCamera()
+    {
+    }
+
+    /// <summary>Creates the test camera with the accent colors of the active booth theme.</summary>
+    public SimulatedCamera(IReadOnlyList<SKColor>? accents)
+    {
+        if (accents is { Count: > 0 })
+            _accents = accents.ToArray();
+    }
+
+    /// <summary>Updates the accent colors used for the backdrop garlands.</summary>
+    public void SetAccents(IReadOnlyList<SKColor>? accents)
+    {
+        if (accents is { Count: > 0 })
+            _accents = accents.ToArray();
+    }
 
     public string DisplayName => Lumio.Core.Localization.L.T("Camera.Simulated");
 
@@ -76,7 +95,7 @@ public sealed class SimulatedCamera : ICameraService
         var jpeg = await Task.Run(() =>
         {
             using var surface = SKSurface.Create(new SKImageInfo(PhotoWidth, PhotoHeight));
-            TestPattern.Draw(surface.Canvas, PhotoWidth, PhotoHeight, elapsed);
+            TestPattern.Draw(surface.Canvas, PhotoWidth, PhotoHeight, elapsed, _accents);
             using var image = surface.Snapshot();
             return JpegEncoder.Encode(image, 98);
         }, cancellationToken).ConfigureAwait(false);
@@ -99,7 +118,7 @@ public sealed class SimulatedCamera : ICameraService
         {
             while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
             {
-                TestPattern.Draw(surface.Canvas, PreviewWidth, PreviewHeight, _clock.Elapsed);
+                TestPattern.Draw(surface.Canvas, PreviewWidth, PreviewHeight, _clock.Elapsed, _accents);
                 surface.Canvas.Flush();
                 using var image = surface.Snapshot();
                 var jpeg = JpegEncoder.Encode(image, 70);
@@ -118,10 +137,10 @@ internal static class TestPattern
     private static readonly SKColor Accent = new(255, 215, 0);
     private static readonly SKColor AccentWarm = new(200, 148, 0);
 
-    public static void Draw(SKCanvas canvas, int width, int height, TimeSpan time)
+    public static void Draw(SKCanvas canvas, int width, int height, TimeSpan time, IReadOnlyList<SKColor>? accents = null)
     {
         var t = (float)time.TotalSeconds;
-        PartyScene.DrawBackdrop(canvas, width, height, t, animated: true);
+        PartyScene.DrawBackdrop(canvas, width, height, t, animated: true, accents);
 
         DrawViewfinder(canvas, width, height, t);
         DrawApertureLogo(canvas, width / 2f, height * 0.44f, height * 0.13f, t);

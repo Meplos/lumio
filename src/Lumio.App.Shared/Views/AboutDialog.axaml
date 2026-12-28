@@ -1,16 +1,18 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:l="using:Lumio.App.Avalonia"
+             xmlns:l="using:Lumio.App.Avalonia"
              x:Class="Lumio.App.Avalonia.Views.AboutDialog"
              Width="560"
              Background="Transparent"
+             Foreground="{StaticResource TextPrimaryBrush}"
+             FontFamily="{StaticResource BodyFont}"
              Focusable="True"
              KeyDown="OnControlKeyDown">
 
     <Border Background="{StaticResource SurfaceBrush}"
-            BorderBrush="{StaticResource GlassBorderBrush}"
-            BorderThickness="2"
-            CornerRadius="24"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
             Padding="28,24">
 
         <Grid>
@@ -23,54 +25,55 @@
 
             <!-- Close Button -->
             <Button Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
-                    Width="36" Height="36" CornerRadius="18"
-                    Background="{StaticResource GlassBrush}"
+                    Classes="icon" Width="36" Height="36" MinHeight="36"
                     Click="OnCloseClick">
-                <TextBlock Text="✕" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Path Classes="icon small" Data="{StaticResource IconX}" Stroke="{StaticResource TextSecondaryBrush}" />
             </Button>
 
             <!-- Brand Header -->
-            <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,18" Spacing="6">
-                <Border Width="84" Height="84"
-                        CornerRadius="42"
+            <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,20" Spacing="4">
+                <Border Width="76" Height="76"
+                        CornerRadius="38"
                         ClipToBounds="True"
-                        HorizontalAlignment="Center">
+                        BorderBrush="{StaticResource GoldBorderBrush}"
+                        BorderThickness="1"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,12">
                     <Image Source="avares://Lumio.App.Shared/Assets/logo_round.png" Stretch="Uniform" />
                 </Border>
 
                 <TextBlock Text="Lumio Photobooth"
-                           FontSize="30"
-                           FontWeight="Bold"
-                           Foreground="White"
+                           Classes="h1"
+                           FontSize="26"
                            HorizontalAlignment="Center" />
                 <TextBlock x:Name="VersionText" Text="Version"
-                           FontSize="15"
-                           Foreground="{StaticResource AccentOrangeBrush}"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Center" />
+                           Classes="mono"
+                           Foreground="{StaticResource AccentBrush}"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,0" />
             </StackPanel>
 
             <!-- Info & Origin Box -->
             <Border Grid.Row="1"
-                    Background="{StaticResource SurfaceElevatedBrush}"
-                    BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="14"
-                    Padding="16,12"
+                    Classes="card compact"
                     Margin="0,0,0,14">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="{l:Tr About.Project}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{l:Tr About.Project}" Classes="eyebrow" />
                     <TextBlock x:Name="DescriptionText"
                                Text="{l:Tr About.DescriptionLinux}"
-                               FontSize="15"
-                               TextWrapping="Wrap"
-                               Foreground="{StaticResource TextPrimaryBrush}" />
-                    <Grid ColumnDefinitions="*,8,*" Margin="0,6,0,0">
-                        <Button Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="10,8" Click="OnOpenWebsiteClick">
-                            <TextBlock Text="{l:Tr About.Website}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                               Classes="body" />
+                    <Grid ColumnDefinitions="*,8,*" Margin="0,4,0,0">
+                        <Button Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,8" Click="OnOpenWebsiteClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{l:Tr About.Website}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource AccentOrangeBrush}" />
+                                <Path Classes="icon small" Data="{StaticResource IconExternalLink}" Stroke="{StaticResource AccentBrush}" />
+                            </StackPanel>
                         </Button>
-                        <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="10,8" Click="OnOpenGitHubClick">
-                            <TextBlock Text="GitHub ↗" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,8" Click="OnOpenGitHubClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="GitHub" FontSize="13" FontWeight="Medium" Foreground="{StaticResource AccentOrangeBrush}" />
+                                <Path Classes="icon small" Data="{StaticResource IconExternalLink}" Stroke="{StaticResource AccentBrush}" />
+                            </StackPanel>
                         </Button>
                     </Grid>
                 </StackPanel>
@@ -78,31 +81,33 @@
 
             <!-- License Conditions Card -->
             <Border Grid.Row="2"
-                    Background="{StaticResource GlassBrush}"
-                    BorderBrush="{StaticResource GlassBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="14"
-                    Padding="16,14"
-                    Margin="0,0,0,20">
+                    Classes="card compact"
+                    Margin="0,0,0,18">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="{l:Tr About.License}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+                    <TextBlock Text="{l:Tr About.License}" Classes="eyebrow" />
 
                     <!-- Permitted: Commercial Event Usage -->
-                    <Border Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="10" Padding="12,8">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{l:Tr About.CommercialAllowedIcon}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource SuccessBrush}" />
-                            <TextBlock Text="{l:Tr About.CommercialText}"
-                                       FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
+                    <Border Background="#1F8FAF91" BorderBrush="#558FAF91" BorderThickness="1" CornerRadius="4" Padding="12,8">
+                        <Grid ColumnDefinitions="22,*">
+                            <Path Classes="icon small" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{l:Tr About.CommercialAllowedIcon}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{l:Tr About.CommercialText}"
+                                           Classes="caption" />
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
                     <!-- Restricted: Non-commercial Source Code -->
-                    <Border Background="#1AEF4444" BorderBrush="#33EF4444" BorderThickness="1" CornerRadius="10" Padding="12,8">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{l:Tr About.NoCompetitorIcon}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource DangerBrush}" />
-                            <TextBlock Text="{l:Tr About.NoCompetitorText}"
-                                       FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
+                    <Border Background="#1FC56B68" BorderBrush="#55C56B68" BorderThickness="1" CornerRadius="4" Padding="12,8">
+                        <Grid ColumnDefinitions="22,*">
+                            <Path Classes="icon small" Data="{StaticResource IconX}" Stroke="{StaticResource DangerBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{l:Tr About.NoCompetitorIcon}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{l:Tr About.NoCompetitorText}"
+                                           Classes="caption" />
+                            </StackPanel>
+                        </Grid>
                     </Border>
                 </StackPanel>
             </Border>
@@ -110,12 +115,9 @@
             <!-- Close Action Button -->
             <Button Grid.Row="3"
                     Content="{l:Tr About.Close}"
-                    Background="{StaticResource AccentGradientBrush}"
-                    Foreground="White"
-                    FontWeight="Bold"
-                    FontSize="18"
-                    CornerRadius="16"
-                    Height="48"
+                    Classes="primary"
+                    FontSize="16"
+                    Height="46"
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Center"
                     Click="OnCloseClick" />

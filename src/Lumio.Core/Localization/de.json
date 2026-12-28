@@ -600,6 +600,18 @@
     "Admin.SimWindowSubtitle": "Bildschirm des simulierten Druckers",
     "Admin.SimLaunchWindow": "Bildschirm des simulierten Druckers öffnen",
     "Admin.SimClose": "Schließen",
-    "Print.SimPrintingCopies": "Druckt – {0} Blatt/Blätter…"
+    "Print.SimPrintingCopies": "Druckt – {0} Blatt/Blätter…",
+    "Admin.ThemeSection": "VISUELLES THEMA",
+    "Admin.ThemeHint": "Wählen Sie die Atmosphäre für Event, Startbildschirm und Oberfläche.",
+    "Theme.Chic": "Chic – Schwarz & Gold",
+    "Theme.Chic.Description": "Tiefes Schwarz mit leuchtendem Gold – elegant für Hochzeiten und Galas.",
+    "Theme.Festive": "Festlich – Glitzernde Nacht",
+    "Theme.Festive.Description": "Dunkles Purpur mit leuchtendem Pink und warmem Gold für Partys.",
+    "Theme.Manga": "Manga – Tinte & Rot",
+    "Theme.Manga.Description": "Kontrastreiches Schwarz-Weiß mit kräftigem Rot im Manga-Stil.",
+    "Theme.PopArt": "Pop-Art – Knallfarben",
+    "Theme.PopArt.Description": "Kräftiges Gelb, Pink und Cyan für ein lebendiges, grafisches Event.",
+    "Theme.Romantic": "Romantisch – Zartrosa",
+    "Theme.Romantic.Description": "Sanftes Rosé und Champagner auf dunklem Grund für romantische Feiern."
   }
 }

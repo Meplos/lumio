@@ -5,12 +5,14 @@
  Width="820"
  MaxHeight="860"
  Background="Transparent"
+ Foreground="{StaticResource TextPrimaryBrush}"
+ FontFamily="{StaticResource BodyFont}"
  Focusable="True">
 
  <Border Background="{StaticResource SurfaceBrush}"
  BorderBrush="{StaticResource BorderBrush}"
- BorderThickness="2"
- CornerRadius="6"
+ BorderThickness="1"
+ CornerRadius="8"
  Padding="22,20">
 
  <Grid>
@@ -24,14 +26,12 @@
  <!-- Header -->
  <Grid Grid.Row="0" Margin="0,0,0,14">
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.Title}" FontSize="24" FontWeight="Bold" Foreground="White" />
- <TextBlock Text="{l:Tr Admin.Subtitle}" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="STUDIO 01" Classes="eyebrow accent" />
+ <TextBlock Text="{l:Tr Admin.Title}" Classes="h2" />
+ <TextBlock Text="{l:Tr Admin.Subtitle}" Classes="caption" />
  </StackPanel>
- <Button HorizontalAlignment="Right" VerticalAlignment="Top"
- Width="36" Height="36" CornerRadius="6"
- Background="{StaticResource GlassBrush}"
- Click="OnCloseClick">
- <TextBlock Text="" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+ <Button HorizontalAlignment="Right" VerticalAlignment="Top" Classes="icon" Width="36" Height="36" MinHeight="36" Click="OnCloseClick">
+ <Path Classes="icon small" Data="{StaticResource IconX}" Stroke="{StaticResource TextSecondaryBrush}" />
  </Button>
  </Grid>
 
@@ -44,14 +44,14 @@
  <StackPanel Spacing="14">
 
  <!-- Version & updates -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.Version}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock x:Name="CurrentVersionText" Text="Lumio" FontSize="16" Foreground="White" />
- <Border x:Name="UpdateAvailablePanel" IsVisible="False" Background="#2210B981" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8">
+ <TextBlock Text="{l:Tr Admin.Version}" Classes="eyebrow" />
+ <TextBlock x:Name="CurrentVersionText" Text="Lumio" Classes="body" />
+ <Border x:Name="UpdateAvailablePanel" IsVisible="False" Background="#1F8FAF91" BorderBrush="#558FAF91" BorderThickness="1" CornerRadius="4" Padding="12,8">
  <Grid ColumnDefinitions="*,Auto">
- <TextBlock x:Name="UpdateAvailableText" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
- <Button Grid.Column="1" Margin="10,0,0,0" CornerRadius="6" Padding="12,8" Click="OnOpenReleaseClick">
+ <TextBlock x:Name="UpdateAvailableText" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+ <Button Grid.Column="1" Margin="10,0,0,0" Padding="12,8" Click="OnOpenReleaseClick">
  <TextBlock Text="{l:Tr Admin.Download}" FontSize="16" FontWeight="SemiBold" />
  </Button>
  </Grid>
@@ -60,9 +60,9 @@
  </Border>
 
  <!-- Quick Actions -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.QuickActions}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuickActions}" Classes="eyebrow" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
@@ -70,97 +70,120 @@
  <ColumnDefinition Width="*" />
  </Grid.ColumnDefinitions>
 
- <Button Grid.Column="0" CornerRadius="6" Padding="10" Click="OnOpenFolderClick">
- <TextBlock Text="{l:Tr Admin.OpenPhotos}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+ <Button Grid.Column="0" Padding="12,10" Click="OnOpenFolderClick">
+ <StackPanel Orientation="Horizontal" Spacing="8">
+ <Path Classes="icon small" Data="{StaticResource IconFolder}" Stroke="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.OpenPhotos}" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" />
+ </StackPanel>
  </Button>
- <Button Grid.Column="2" CornerRadius="6" Padding="10" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnExitAppClick">
- <TextBlock Text="{l:Tr Admin.Quit}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+ <Button Grid.Column="2" Classes="danger" Padding="12,10" Click="OnExitAppClick">
+ <StackPanel Orientation="Horizontal" Spacing="8">
+ <Path Classes="icon small" Data="{StaticResource IconLogOut}" Stroke="{StaticResource DangerBrush}" />
+ <TextBlock Text="{l:Tr Admin.Quit}" FontSize="15" FontWeight="Medium" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Center" />
+ </StackPanel>
  </Button>
  </Grid>
  </StackPanel>
  </Border>
 
  <!-- Event & Storage -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.EventStorage}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.EventStorage}" Classes="eyebrow" />
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.EventName}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBox x:Name="EventNameTextBox" CornerRadius="6" FontSize="16" Padding="10,8" GotFocus="OnInputGotFocus" />
+ <TextBlock Text="{l:Tr Admin.EventName}" Classes="label" />
+ <TextBox x:Name="EventNameTextBox" GotFocus="OnInputGotFocus" />
  </StackPanel>
 
  <Grid ColumnDefinitions="*,Auto">
- <TextBlock x:Name="EventFolderInfoText" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
- <Button Grid.Column="1" Margin="10,0,0,0" CornerRadius="6" Padding="12,8" Click="OnStartNewEventClick">
+ <TextBlock x:Name="EventFolderInfoText" TextWrapping="Wrap" Classes="label" VerticalAlignment="Center" />
+ <Button Grid.Column="1" Margin="10,0,0,0" Padding="12,8" Click="OnStartNewEventClick">
  <TextBlock Text="{l:Tr Admin.NewEvent}" FontSize="16" FontWeight="SemiBold" />
  </Button>
  </Grid>
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.OutputFolder}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.OutputFolder}" Classes="label" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
  <ColumnDefinition Width="8" />
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
- <TextBox x:Name="OutputFolderTextBox" Grid.Column="0" CornerRadius="6" FontSize="16" Padding="10,8" GotFocus="OnInputGotFocus" />
+ <TextBox x:Name="OutputFolderTextBox" Grid.Column="0" GotFocus="OnInputGotFocus" />
  <Button Grid.Column="2" Content="{l:Tr Admin.Browse}" CornerRadius="6" Padding="12,8" Click="OnBrowseOutputFolderClick" />
  </Grid>
  </StackPanel>
 
  <StackPanel x:Name="UsbDrivesPanel" Spacing="4" Margin="0,4,0,0">
- <TextBlock Text="{l:Tr Admin.UsbDrives}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.UsbDrives}" Classes="label" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
  <ColumnDefinition Width="8" />
  <ColumnDefinition Width="Auto" />
  </Grid.ColumnDefinitions>
- <ComboBox x:Name="UsbDrivesComboBox" Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <ComboBox x:Name="UsbDrivesComboBox" Grid.Column="0" />
  <Button x:Name="SelectUsbButton" Grid.Column="2" Content="{l:Tr Admin.UseAsStorage}" CornerRadius="6" Padding="12,8" Click="OnSelectUsbDriveClick" />
  </Grid>
- <TextBlock x:Name="UsbStatusText" Text="" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" Margin="2,2,0,0" />
+ <TextBlock x:Name="UsbStatusText" Text="" Classes="caption" Foreground="{StaticResource AccentOrangeBrush}" Margin="2,2,0,0" />
  </StackPanel>
  </StackPanel>
  </Border>
 
- <!-- Language -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <!-- Visual Theme -->
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.LanguageSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <ComboBox x:Name="LanguageComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.ThemeSection}" Classes="eyebrow" />
+ <ComboBox x:Name="ThemeComboBox" SelectionChanged="OnThemeSelectionChanged" />
+ <TextBlock x:Name="ThemeDescriptionText" TextWrapping="Wrap" Classes="caption" />
+ <Grid ColumnDefinitions="*,*,*,*,*" Height="28">
+ <Border x:Name="ThemeSwatchBackground" Grid.Column="0" CornerRadius="4,0,0,4" />
+ <Border x:Name="ThemeSwatchSurface" Grid.Column="1" />
+ <Border x:Name="ThemeSwatchAccent" Grid.Column="2" />
+ <Border x:Name="ThemeSwatchHighlight" Grid.Column="3" />
+ <Border x:Name="ThemeSwatchLight" Grid.Column="4" CornerRadius="0,4,4,0" />
+ </Grid>
+ <TextBlock Text="{l:Tr Admin.ThemeHint}" TextWrapping="Wrap" Classes="caption" />
+ </StackPanel>
+ </Border>
+
+ <!-- Language -->
+ <Border Classes="card compact">
+ <StackPanel Spacing="10">
+ <TextBlock Text="{l:Tr Admin.LanguageSection}" Classes="eyebrow" />
+ <ComboBox x:Name="LanguageComboBox" />
  <WrapPanel>
  <Button Content="{l:Tr Admin.LanguageImport}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnImportLanguageClick" />
  <Button Content="{l:Tr Admin.LanguageExport}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnExportLanguageClick" />
  <Button x:Name="RemoveLanguageButton" Content="{l:Tr Admin.LanguageRemove}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnRemoveLanguageClick" />
  </WrapPanel>
- <TextBlock Text="{l:Tr Admin.LanguageHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBlock x:Name="LanguageFolderText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBlock x:Name="LanguageStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock Text="{l:Tr Admin.LanguageHint}" TextWrapping="Wrap" Classes="caption" />
+ <TextBlock x:Name="LanguageFolderText" TextWrapping="Wrap" Classes="caption" />
+ <TextBlock x:Name="LanguageStatusText" TextWrapping="Wrap" Classes="caption" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
  </StackPanel>
  </Border>
 
  <!-- Touch Keyboard & PIN -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.TouchSecurity}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.TouchSecurity}" Classes="eyebrow" />
 
  <CheckBox x:Name="OnScreenKeyboardCheckBox"
  Content="{l:Tr Admin.EnableOsk}"
  IsCheckedChanged="OnKeyboardToggleChanged" />
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.ChangePin}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBox x:Name="AdminPinTextBox" CornerRadius="6" FontSize="17" MaxLength="8" PasswordChar="•" Padding="10,8" GotFocus="OnInputGotFocus" />
+ <TextBlock Text="{l:Tr Admin.ChangePin}" Classes="label" />
+ <TextBox x:Name="AdminPinTextBox" MaxLength="8" PasswordChar="•" GotFocus="OnInputGotFocus" />
  </StackPanel>
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.DeletePin}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <TextBox x:Name="DeletePinTextBox" CornerRadius="6" FontSize="17" MaxLength="8" PasswordChar="•" Padding="10,8" Watermark="{l:Tr Admin.DeletePinEmpty}" GotFocus="OnInputGotFocus" />
+ <TextBlock Text="{l:Tr Admin.DeletePin}" Classes="label" />
+ <TextBox x:Name="DeletePinTextBox" MaxLength="8" PasswordChar="•" Watermark="{l:Tr Admin.DeletePinEmpty}" GotFocus="OnInputGotFocus" />
  <TextBlock Text="{l:Tr Admin.DeletePinHint}"
- TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ TextWrapping="Wrap" Classes="caption" />
  </StackPanel>
  </StackPanel>
  </Border>
@@ -175,14 +198,14 @@
  <StackPanel Spacing="14">
 
  <!-- Camera Selection -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.CameraSelection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.CameraSelection}" Classes="eyebrow" />
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.ActiveCamera}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraSelectionComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
- <TextBlock x:Name="CameraDetectionStatusText" Text="{l:Tr Admin.DetectingCameras}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
+ <TextBlock Text="{l:Tr Admin.ActiveCamera}" Classes="label" />
+ <ComboBox x:Name="CameraSelectionComboBox" />
+ <TextBlock x:Name="CameraDetectionStatusText" Text="{l:Tr Admin.DetectingCameras}" Classes="caption" Margin="2,2,0,0" />
  </StackPanel>
 
  <CheckBox x:Name="MirrorLiveViewCheckBox" Content="{l:Tr Admin.MirrorLiveView}" Margin="0,4,0,0" />
@@ -190,34 +213,34 @@
  <StackPanel Spacing="2">
  <CheckBox x:Name="LiveViewPowerSavingCheckBox" Content="{l:Tr Admin.BatterySaver}" />
  <TextBlock Text="{l:Tr Admin.BatterySaverHint}"
- TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ TextWrapping="Wrap" Classes="caption" Margin="28,0,0,0" />
  </StackPanel>
 
  <StackPanel Spacing="2">
  <CheckBox x:Name="GuestLooksCheckBox" Content="{l:Tr Admin.Looks}" />
  <TextBlock Text="{l:Tr Admin.LooksHint}"
- TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ TextWrapping="Wrap" Classes="caption" Margin="28,0,0,0" />
  </StackPanel>
 
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.BeautyFilter}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="BeautyFilterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.BeautyFilter}" Classes="label" />
+ <ComboBox x:Name="BeautyFilterComboBox" />
  </StackPanel>
  </StackPanel>
  </Border>
 
  <!-- DSLR / Multi-Vendor Info -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="6">
- <TextBlock Text="{l:Tr Admin.VendorSupport}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.VendorSupportHint}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+ <TextBlock Text="{l:Tr Admin.VendorSupport}" Classes="eyebrow" />
+ <TextBlock Text="{l:Tr Admin.VendorSupportHint}" Classes="label" TextWrapping="Wrap" />
  </StackPanel>
  </Border>
 
  <!-- DSLR Manual Controls -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="12">
- <TextBlock Text="{l:Tr Admin.DslrControl}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.DslrControl}" Classes="eyebrow" />
 
  <Grid>
  <Grid.ColumnDefinitions>
@@ -228,14 +251,14 @@
 
  <!-- ISO -->
  <StackPanel Grid.Column="0" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Iso}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraIsoComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.Iso}" Classes="label" />
+ <ComboBox x:Name="CameraIsoComboBox" />
  </StackPanel>
 
  <!-- Shutter Speed -->
  <StackPanel Grid.Column="2" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Shutter}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraShutterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.Shutter}" Classes="label" />
+ <ComboBox x:Name="CameraShutterComboBox" />
  </StackPanel>
  </Grid>
 
@@ -248,24 +271,24 @@
 
  <!-- Aperture -->
  <StackPanel Grid.Column="0" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Aperture}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraApertureComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.Aperture}" Classes="label" />
+ <ComboBox x:Name="CameraApertureComboBox" />
  </StackPanel>
 
  <!-- White Balance -->
  <StackPanel Grid.Column="2" Spacing="4">
- <TextBlock Text="{l:Tr Admin.WhiteBalance}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraWhiteBalanceComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.WhiteBalance}" Classes="label" />
+ <ComboBox x:Name="CameraWhiteBalanceComboBox" />
  </StackPanel>
  </Grid>
 
  <!-- Exposure Compensation -->
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.Exposure}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="CameraExposureCompComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.Exposure}" Classes="label" />
+ <ComboBox x:Name="CameraExposureCompComboBox" />
  </StackPanel>
 
- <TextBlock Text="{l:Tr Admin.DslrTip}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,0" />
+ <TextBlock Text="{l:Tr Admin.DslrTip}" Classes="caption" Margin="2,0,0,0" />
  </StackPanel>
  </Border>
 
@@ -279,31 +302,31 @@
  <StackPanel Spacing="14">
 
  <!-- PNG frames (classic & strip) -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.PngSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.PngHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.PngSection}" Classes="eyebrow" />
+ <TextBlock Text="{l:Tr Admin.PngHint}" TextWrapping="Wrap" Classes="caption" />
  <WrapPanel>
  <Button Content="{l:Tr Admin.LoadClassicFramePng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadOverlayPngClick" />
  <Button Content="{l:Tr Admin.LoadStripFramePng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnLoadStripFramePngClick" />
  <Button Content="{l:Tr Admin.ClearOverlayPng}" CornerRadius="6" Padding="12,8" Margin="0,0,8,8" Click="OnClearOverlayPngClick" />
  </WrapPanel>
- <TextBlock x:Name="PngStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
- <TextBlock Text="{l:Tr Admin.FrameListTitle}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" Margin="0,8,0,0" />
+ <TextBlock x:Name="PngStatusText" TextWrapping="Wrap" Classes="caption" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock Text="{l:Tr Admin.FrameListTitle}" Classes="eyebrow" Margin="0,8,0,0" />
  <StackPanel x:Name="FramesListPanel" Spacing="8" />
- <TextBlock x:Name="FramesEmptyText" Text="{l:Tr Admin.FrameNone}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="FramesEmptyText" Text="{l:Tr Admin.FrameNone}" TextWrapping="Wrap" Classes="caption" />
  <StackPanel Spacing="2" Margin="0,8,0,0">
  <CheckBox x:Name="RandomFrameCheckBox" Content="{l:Tr Admin.RandomFrame}" />
- <TextBlock Text="{l:Tr Admin.RandomFrameHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ <TextBlock Text="{l:Tr Admin.RandomFrameHint}" TextWrapping="Wrap" Classes="caption" Margin="28,0,0,0" />
  </StackPanel>
  </StackPanel>
  </Border>
 
  <!-- Guest photo modes -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.ModesSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.ModesHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.ModesSection}" Classes="eyebrow" />
+ <TextBlock Text="{l:Tr Admin.ModesHint}" TextWrapping="Wrap" Classes="caption" />
  <CheckBox x:Name="ModeSingleCheckBox" Content="{l:Tr Admin.ModeSingle}" />
  <CheckBox x:Name="ModeDoubleStripCheckBox" Content="{l:Tr Admin.ModeDoubleStrip}" />
  <CheckBox x:Name="ModeGifCheckBox" Content="{l:Tr Admin.ModeGif}" />
@@ -313,24 +336,24 @@
  </Border>
 
  <!-- Gallery -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="6">
- <TextBlock Text="{l:Tr Admin.GallerySection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.GallerySection}" Classes="eyebrow" />
  <CheckBox x:Name="EnableGalleryCheckBox" Content="{l:Tr Admin.EnableGallery}" />
- <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="28,0,0,0" />
+ <TextBlock Text="{l:Tr Admin.EnableGalleryHint}" TextWrapping="Wrap" Classes="caption" Margin="28,0,0,0" />
  </StackPanel>
  </Border>
 
  <!-- Photo Branding & Event Text -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.Branding}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.Branding}" Classes="eyebrow" />
 
  <StackPanel Spacing="6">
- <Border Height="88" Background="#202020" CornerRadius="4" ClipToBounds="True" Padding="6">
+ <Border Height="88" Background="{StaticResource BackgroundBrush}" CornerRadius="4" ClipToBounds="True" Padding="6">
  <Image x:Name="LogoPreviewImage" Stretch="Uniform" />
  </Border>
- <TextBlock x:Name="LogoStatusText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock x:Name="LogoStatusText" TextWrapping="Wrap" Classes="caption" />
  <WrapPanel>
  <Button Content="{l:Tr Admin.LogoImport}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnImportLogoClick" />
  <Button x:Name="RemoveLogoButton" Content="{l:Tr Admin.LogoRemove}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnRemoveLogoClick" />
@@ -338,23 +361,23 @@
  </StackPanel>
  <CheckBox x:Name="ShowLogoCheckBox" Content="{l:Tr Admin.ShowLogo}" />
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.LogoPosition}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="LogoPositionComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.LogoPosition}" Classes="label" />
+ <ComboBox x:Name="LogoPositionComboBox" />
  </StackPanel>
 
  <CheckBox x:Name="ShowEventTextCheckBox" Content="{l:Tr Admin.ShowEventText}" Margin="0,4,0,0" />
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.EventTextFormat}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="EventTextFormatComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
- <TextBlock Text="{l:Tr Admin.EventTextPreview}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
+ <TextBlock Text="{l:Tr Admin.EventTextFormat}" Classes="label" />
+ <ComboBox x:Name="EventTextFormatComboBox" />
+ <TextBlock Text="{l:Tr Admin.EventTextPreview}" Classes="caption" Margin="2,2,0,0" />
  </StackPanel>
  </StackPanel>
  </Border>
 
  <!-- Timing & Video -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.Timers}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.Timers}" Classes="eyebrow" />
  <Grid>
  <Grid.ColumnDefinitions>
  <ColumnDefinition Width="*" />
@@ -362,22 +385,22 @@
  <ColumnDefinition Width="*" />
  </Grid.ColumnDefinitions>
  <StackPanel Grid.Column="0" Spacing="4">
- <TextBlock Text="{l:Tr Admin.Countdown}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <NumericUpDown x:Name="CountdownUpDown" Minimum="1" Maximum="15" Value="3" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.Countdown}" Classes="label" />
+ <NumericUpDown x:Name="CountdownUpDown" Minimum="1" Maximum="15" Value="3" />
  </StackPanel>
  <StackPanel Grid.Column="2" Spacing="4">
- <TextBlock Text="{l:Tr Admin.ReviewSeconds}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <NumericUpDown x:Name="ReviewUpDown" Minimum="3" Maximum="60" Value="12" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.ReviewSeconds}" Classes="label" />
+ <NumericUpDown x:Name="ReviewUpDown" Minimum="3" Maximum="60" Value="12" />
  </StackPanel>
  </Grid>
 
  <StackPanel Spacing="4" Margin="0,4,0,0">
- <TextBlock Text="{l:Tr Admin.VideoMax}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <NumericUpDown x:Name="VideoDurationUpDown" Minimum="5" Maximum="120" Value="20" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.VideoMax}" Classes="label" />
+ <NumericUpDown x:Name="VideoDurationUpDown" Minimum="5" Maximum="120" Value="20" />
  </StackPanel>
  <StackPanel Spacing="4" Margin="0,4,0,0">
- <TextBlock Text="{l:Tr Admin.MaxCopies}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <NumericUpDown x:Name="MaxCopiesUpDown" Minimum="1" Maximum="10" Value="2" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.MaxCopies}" Classes="label" />
+ <NumericUpDown x:Name="MaxCopiesUpDown" Minimum="1" Maximum="10" Value="2" />
  </StackPanel>
  </StackPanel>
  </Border>
@@ -391,14 +414,14 @@
  <ScrollViewer Margin="0,10,-6,0" Padding="0,0,6,0">
  <StackPanel Spacing="14">
 
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="10">
- <TextBlock Text="{l:Tr Admin.PrinterSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
- <ComboBox x:Name="PrinterComboBox" HorizontalAlignment="Stretch" CornerRadius="6" SelectionChanged="OnPrinterSelectionChanged" />
+ <TextBlock Text="{l:Tr Admin.PrinterSection}" Classes="eyebrow" />
+ <ComboBox x:Name="PrinterComboBox" />
  <TextBlock Text="{l:Tr Admin.WlanHint}"
- TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ TextWrapping="Wrap" Classes="caption" />
  <TextBlock Text="{l:Tr Admin.SimSelectHint}"
- TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+ TextWrapping="Wrap" Classes="caption" />
  <CheckBox x:Name="AutoPrintCheckBox" Content="{l:Tr Admin.AutoPrint}" Margin="0,4,0,0" />
  <CheckBox x:Name="BorderlessPrintCheckBox" Content="{l:Tr Admin.Borderless}" />
  </StackPanel>
@@ -435,18 +458,18 @@
  </Border>
 
  <!-- Global print quota -->
- <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="6" Padding="16">
+ <Border Classes="card compact">
  <StackPanel Spacing="8">
- <TextBlock Text="{l:Tr Admin.QuotaSection}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuotaSection}" Classes="eyebrow" />
  <CheckBox x:Name="QuotaEnabledCheckBox" Content="{l:Tr Admin.QuotaEnable}" />
  <StackPanel Spacing="4">
- <TextBlock Text="{l:Tr Admin.QuotaLimit}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="QuotaLimitComboBox" HorizontalAlignment="Stretch" CornerRadius="6" />
+ <TextBlock Text="{l:Tr Admin.QuotaLimit}" Classes="label" />
+ <ComboBox x:Name="QuotaLimitComboBox" />
  </StackPanel>
- <TextBlock x:Name="QuotaStatusText" Text="" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeBrush}" />
- <TextBlock Text="{l:Tr Admin.QuotaHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
- <Button Content="{l:Tr Admin.QuotaReset}" CornerRadius="6" Padding="12,8" HorizontalAlignment="Left" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnResetQuotaClick" />
- <TextBlock x:Name="QuotaResetStatusText" Text="" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
+ <TextBlock x:Name="QuotaStatusText" Text="" FontFamily="{StaticResource NumericFont}" FontSize="17" FontWeight="Medium" Foreground="{StaticResource AccentOrangeBrush}" />
+ <TextBlock Text="{l:Tr Admin.QuotaHint}" TextWrapping="Wrap" Classes="caption" />
+ <Button Content="{l:Tr Admin.QuotaReset}" CornerRadius="6" Padding="12,8" HorizontalAlignment="Left" Classes="danger" Click="OnResetQuotaClick" />
+ <TextBlock x:Name="QuotaResetStatusText" Text="" Classes="caption" Foreground="{StaticResource AccentOrangeBrush}" IsVisible="False" />
  </StackPanel>
  </Border>
 
@@ -461,15 +484,15 @@
  Grid.Row="2"
  IsVisible="False"
  Background="{StaticResource SurfaceElevatedBrush}"
- BorderBrush="{StaticResource AccentOrangeBrush}"
- BorderThickness="1.5"
- CornerRadius="6"
+ BorderBrush="{StaticResource GoldBorderBrush}"
+ BorderThickness="1"
+ CornerRadius="4"
  Padding="10,6"
  Margin="0,8,0,0">
  <StackPanel Spacing="4">
  <Grid>
- <TextBlock Text="{l:Tr Osk.Title}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" />
- <Button HorizontalAlignment="Right" Content="{l:Tr Osk.Close}" FontSize="13" Padding="8,4" CornerRadius="6" Click="OnCloseKeyboardClick" />
+ <TextBlock Text="{l:Tr Osk.Title}" Classes="eyebrow" VerticalAlignment="Center" />
+ <Button Classes="key" HorizontalAlignment="Right" Content="{l:Tr Osk.Close}" Click="OnCloseKeyboardClick" />
  </Grid>
 
  <!-- Numbers Row -->
@@ -479,17 +502,19 @@
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.2*" />
  </Grid.ColumnDefinitions>
- <Button Grid.Column="0" Content="1" Margin="1" Click="OnKeyClick" Tag="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="1" Content="2" Margin="1" Click="OnKeyClick" Tag="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="2" Content="3" Margin="1" Click="OnKeyClick" Tag="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="3" Content="4" Margin="1" Click="OnKeyClick" Tag="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="4" Content="5" Margin="1" Click="OnKeyClick" Tag="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="5" Content="6" Margin="1" Click="OnKeyClick" Tag="6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="6" Content="7" Margin="1" Click="OnKeyClick" Tag="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="7" Content="8" Margin="1" Click="OnKeyClick" Tag="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="8" Content="9" Margin="1" Click="OnKeyClick" Tag="9" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="9" Content="0" Margin="1" Click="OnKeyClick" Tag="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="10" Content="" Margin="1" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnBackspaceClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="0" Content="1" Margin="1" Click="OnKeyClick" Tag="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="1" Content="2" Margin="1" Click="OnKeyClick" Tag="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="2" Content="3" Margin="1" Click="OnKeyClick" Tag="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="3" Content="4" Margin="1" Click="OnKeyClick" Tag="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="4" Content="5" Margin="1" Click="OnKeyClick" Tag="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="5" Content="6" Margin="1" Click="OnKeyClick" Tag="6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="6" Content="7" Margin="1" Click="OnKeyClick" Tag="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="7" Content="8" Margin="1" Click="OnKeyClick" Tag="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="8" Content="9" Margin="1" Click="OnKeyClick" Tag="9" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="9" Content="0" Margin="1" Click="OnKeyClick" Tag="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="10" Margin="1" BorderBrush="{StaticResource DangerBrush}" Click="OnBackspaceClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+ <Path Classes="icon small" Data="{StaticResource IconBackspace}" Stroke="{StaticResource DangerBrush}" />
+ </Button>
  </Grid>
 
  <!-- Letters Row 1 -->
@@ -499,17 +524,17 @@
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
  </Grid.ColumnDefinitions>
- <Button Grid.Column="0" Content="Q" Margin="1" Click="OnKeyClick" Tag="Q" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="1" Content="W" Margin="1" Click="OnKeyClick" Tag="W" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="2" Content="E" Margin="1" Click="OnKeyClick" Tag="E" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="3" Content="R" Margin="1" Click="OnKeyClick" Tag="R" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="4" Content="T" Margin="1" Click="OnKeyClick" Tag="T" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="5" Content="Z" Margin="1" Click="OnKeyClick" Tag="Z" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="6" Content="U" Margin="1" Click="OnKeyClick" Tag="U" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="7" Content="I" Margin="1" Click="OnKeyClick" Tag="I" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="8" Content="O" Margin="1" Click="OnKeyClick" Tag="O" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="9" Content="P" Margin="1" Click="OnKeyClick" Tag="P" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="10" Content="Ü" Margin="1" Click="OnKeyClick" Tag="Ü" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="0" Content="Q" Margin="1" Click="OnKeyClick" Tag="Q" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="1" Content="W" Margin="1" Click="OnKeyClick" Tag="W" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="2" Content="E" Margin="1" Click="OnKeyClick" Tag="E" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="3" Content="R" Margin="1" Click="OnKeyClick" Tag="R" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="4" Content="T" Margin="1" Click="OnKeyClick" Tag="T" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="5" Content="Z" Margin="1" Click="OnKeyClick" Tag="Z" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="6" Content="U" Margin="1" Click="OnKeyClick" Tag="U" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="7" Content="I" Margin="1" Click="OnKeyClick" Tag="I" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="8" Content="O" Margin="1" Click="OnKeyClick" Tag="O" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="9" Content="P" Margin="1" Click="OnKeyClick" Tag="P" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="10" Content="Ü" Margin="1" Click="OnKeyClick" Tag="Ü" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
  </Grid>
 
  <!-- Letters Row 2 -->
@@ -519,17 +544,17 @@
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
  </Grid.ColumnDefinitions>
- <Button Grid.Column="0" Content="A" Margin="1" Click="OnKeyClick" Tag="A" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="1" Content="S" Margin="1" Click="OnKeyClick" Tag="S" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="2" Content="D" Margin="1" Click="OnKeyClick" Tag="D" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="3" Content="F" Margin="1" Click="OnKeyClick" Tag="F" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="4" Content="G" Margin="1" Click="OnKeyClick" Tag="G" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="5" Content="H" Margin="1" Click="OnKeyClick" Tag="H" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="6" Content="J" Margin="1" Click="OnKeyClick" Tag="J" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="7" Content="K" Margin="1" Click="OnKeyClick" Tag="K" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="8" Content="L" Margin="1" Click="OnKeyClick" Tag="L" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="9" Content="Ö" Margin="1" Click="OnKeyClick" Tag="Ö" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="10" Content="Ä" Margin="1" Click="OnKeyClick" Tag="Ä" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="0" Content="A" Margin="1" Click="OnKeyClick" Tag="A" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="1" Content="S" Margin="1" Click="OnKeyClick" Tag="S" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="2" Content="D" Margin="1" Click="OnKeyClick" Tag="D" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="3" Content="F" Margin="1" Click="OnKeyClick" Tag="F" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="4" Content="G" Margin="1" Click="OnKeyClick" Tag="G" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="5" Content="H" Margin="1" Click="OnKeyClick" Tag="H" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="6" Content="J" Margin="1" Click="OnKeyClick" Tag="J" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="7" Content="K" Margin="1" Click="OnKeyClick" Tag="K" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="8" Content="L" Margin="1" Click="OnKeyClick" Tag="L" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="9" Content="Ö" Margin="1" Click="OnKeyClick" Tag="Ö" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="10" Content="Ä" Margin="1" Click="OnKeyClick" Tag="Ä" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
  </Grid>
 
  <!-- Letters Row 3 & Space -->
@@ -539,16 +564,16 @@
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="2.5*" />
  <ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
  </Grid.ColumnDefinitions>
- <Button Grid.Column="0" Content="Y" Margin="1" Click="OnKeyClick" Tag="Y" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="1" Content="X" Margin="1" Click="OnKeyClick" Tag="X" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="2" Content="C" Margin="1" Click="OnKeyClick" Tag="C" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="3" Content="V" Margin="1" Click="OnKeyClick" Tag="V" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="4" Content="B" Margin="1" Click="OnKeyClick" Tag="B" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="5" Content="N" Margin="1" Click="OnKeyClick" Tag="N" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="6" Content="M" Margin="1" Click="OnKeyClick" Tag="M" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="7" Content="{l:Tr Osk.Space}" Margin="1" Click="OnKeyClick" Tag=" " HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="8" Content="-" Margin="1" Click="OnKeyClick" Tag="-" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
- <Button Grid.Column="9" Content="." Margin="1" Click="OnKeyClick" Tag="." HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="0" Content="Y" Margin="1" Click="OnKeyClick" Tag="Y" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="1" Content="X" Margin="1" Click="OnKeyClick" Tag="X" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="2" Content="C" Margin="1" Click="OnKeyClick" Tag="C" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="3" Content="V" Margin="1" Click="OnKeyClick" Tag="V" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="4" Content="B" Margin="1" Click="OnKeyClick" Tag="B" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="5" Content="N" Margin="1" Click="OnKeyClick" Tag="N" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="6" Content="M" Margin="1" Click="OnKeyClick" Tag="M" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="7" Content="{l:Tr Osk.Space}" Margin="1" Click="OnKeyClick" Tag=" " HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="8" Content="-" Margin="1" Click="OnKeyClick" Tag="-" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+ <Button Classes="key" Grid.Column="9" Content="." Margin="1" Click="OnKeyClick" Tag="." HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
  </Grid>
  </StackPanel>
  </Border>
@@ -562,28 +587,28 @@
  </Grid.ColumnDefinitions>
 
  <Button Grid.Column="0" Content="{l:Tr Common.Cancel}" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnCloseClick" />
- <Button Grid.Column="2" Content="{l:Tr Admin.Save}" Background="{StaticResource AccentGradientBrush}" Foreground="White" FontWeight="Bold" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnSaveClick" />
+ <Button Grid.Column="2" Content="{l:Tr Admin.Save}" Classes="primary" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnSaveClick" />
  </Grid>
 
  <!-- Quota reset confirmation (keeps the admin dashboard open) -->
  <Grid x:Name="QuotaResetConfirmOverlay"
  Grid.Row="0" Grid.RowSpan="4"
  IsVisible="False"
- Background="#E6080808">
+ Background="#E6090A0C">
  <Border Background="{StaticResource SurfaceBrush}"
- BorderBrush="{StaticResource AccentBrush}"
- BorderThickness="1.5"
+ BorderBrush="{StaticResource GoldBorderBrush}"
+ BorderThickness="1"
  CornerRadius="6"
  Padding="24"
  MaxWidth="460"
  HorizontalAlignment="Center"
  VerticalAlignment="Center">
  <StackPanel Spacing="16">
- <TextBlock Text="{l:Tr Admin.QuotaResetConfirmTitle}" FontSize="22" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" />
- <TextBlock Text="{l:Tr Admin.QuotaResetConfirm}" FontSize="17" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+ <TextBlock Text="{l:Tr Admin.QuotaResetConfirmTitle}" Classes="h3" TextWrapping="Wrap" />
+ <TextBlock Text="{l:Tr Admin.QuotaResetConfirm}" Classes="body" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
  <Grid ColumnDefinitions="*,12,*">
  <Button Grid.Column="0" Content="{l:Tr Common.Cancel}" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnQuotaResetCancelClick" />
- <Button Grid.Column="2" Content="{l:Tr Admin.QuotaReset}" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="{StaticResource DangerBrush}" Foreground="White" Click="OnQuotaResetConfirmClick" />
+ <Button Grid.Column="2" Content="{l:Tr Admin.QuotaReset}" CornerRadius="6" Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="danger" Click="OnQuotaResetConfirmClick" />
  </Grid>
  </StackPanel>
  </Border>
@@ -593,10 +618,10 @@
  <Grid x:Name="FrameEditorOverlay"
  Grid.Row="0" Grid.RowSpan="4"
  IsVisible="False"
- Background="#E6080808">
+ Background="#E6090A0C">
  <Border Background="{StaticResource SurfaceBrush}"
- BorderBrush="{StaticResource AccentBrush}"
- BorderThickness="1.5"
+ BorderBrush="{StaticResource GoldBorderBrush}"
+ BorderThickness="1"
  CornerRadius="6"
  Padding="20"
  MaxWidth="760"
@@ -607,18 +632,18 @@
  <StackPanel Spacing="12">
  <Grid ColumnDefinitions="*,Auto">
  <StackPanel Spacing="2">
- <TextBlock Text="{l:Tr Admin.FramePreviewTitle}" FontSize="20" FontWeight="Bold" Foreground="White" />
- <TextBlock x:Name="FrameEditorNameText" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Text="{l:Tr Admin.FramePreviewTitle}" Classes="h3" />
+ <TextBlock x:Name="FrameEditorNameText" Classes="label" />
  </StackPanel>
  <Button Grid.Column="1" Content="{l:Tr Common.Cancel}" CornerRadius="6" MinHeight="44" Padding="14,8" Click="OnCloseFrameEditorClick" />
  </Grid>
- <TextBlock x:Name="FramePreviewHintText" Text="{l:Tr Admin.FramePreviewHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
- <Border HorizontalAlignment="Center" Background="#202020" CornerRadius="4">
+ <TextBlock x:Name="FramePreviewHintText" Text="{l:Tr Admin.FramePreviewHint}" TextWrapping="Wrap" Classes="caption" />
+ <Border HorizontalAlignment="Center" Background="{StaticResource BackgroundBrush}" CornerRadius="4">
  <Canvas x:Name="FramePreviewCanvas" ClipToBounds="True" />
  </Border>
  <StackPanel x:Name="FrameSlotSelectorPanel" Spacing="4">
- <TextBlock Text="{l:Tr Admin.FrameSlotLabel}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
- <ComboBox x:Name="FrameSlotComboBox" HorizontalAlignment="Stretch" CornerRadius="6" MinHeight="44" SelectionChanged="OnFrameSlotSelectionChanged" />
+ <TextBlock Text="{l:Tr Admin.FrameSlotLabel}" Classes="label" />
+ <ComboBox x:Name="FrameSlotComboBox" MinHeight="44" SelectionChanged="OnFrameSlotSelectionChanged" />
  <WrapPanel Margin="0,4,0,0">
  <Button Content="{l:Tr Admin.FrameAddZone}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnAddFrameSlotClick" />
  <Button x:Name="FrameDeleteZoneButton" Content="{l:Tr Admin.FrameDeleteZone}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnDeleteFrameSlotClick" />
@@ -629,22 +654,22 @@
  <Button Content="{l:Tr Admin.FrameReset}" CornerRadius="6" MinHeight="44" Padding="14,8" FontSize="14" Margin="0,0,8,6" Click="OnResetFrameEditorClick" />
  </WrapPanel>
  <Grid ColumnDefinitions="140,*,72" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
- <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr Admin.FramePosX}" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr Admin.FramePosX}" VerticalAlignment="Center" Classes="caption" />
  <Slider Grid.Row="0" Grid.Column="1" x:Name="FrameXSlider" Classes="frame-slider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Row="0" Grid.Column="2" x:Name="FrameXValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="16" FontWeight="SemiBold" Foreground="White" />
- <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr Admin.FramePosY}" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Grid.Row="0" Grid.Column="2" x:Name="FrameXValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Classes="mono" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+ <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr Admin.FramePosY}" VerticalAlignment="Center" Classes="caption" />
  <Slider Grid.Row="1" Grid.Column="1" x:Name="FrameYSlider" Classes="frame-slider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Row="1" Grid.Column="2" x:Name="FrameYValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="16" FontWeight="SemiBold" Foreground="White" />
- <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Tr Admin.FrameWidth}" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Grid.Row="1" Grid.Column="2" x:Name="FrameYValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Classes="mono" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+ <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Tr Admin.FrameWidth}" VerticalAlignment="Center" Classes="caption" />
  <Slider Grid.Row="2" Grid.Column="1" x:Name="FrameWidthSlider" Classes="frame-slider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Row="2" Grid.Column="2" x:Name="FrameWidthValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="16" FontWeight="SemiBold" Foreground="White" />
- <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Tr Admin.FrameHeight}" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" />
+ <TextBlock Grid.Row="2" Grid.Column="2" x:Name="FrameWidthValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Classes="mono" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+ <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Tr Admin.FrameHeight}" VerticalAlignment="Center" Classes="caption" />
  <Slider Grid.Row="3" Grid.Column="1" x:Name="FrameHeightSlider" Classes="frame-slider" ValueChanged="OnFrameSliderChanged" />
- <TextBlock Grid.Row="3" Grid.Column="2" x:Name="FrameHeightValueText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="16" FontWeight="SemiBold" Foreground="White" />
+ <TextBlock Grid.Row="3" Grid.Column="2" x:Name="FrameHeightValueText" VerticalAlignment="Center" HorizontalAlignment="Right" Classes="mono" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
  </Grid>
  <Grid ColumnDefinitions="*,Auto">
- <TextBlock x:Name="FrameEditorStatusText" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" />
- <Button Grid.Column="1" Content="{l:Tr Admin.FrameSave}" Background="{StaticResource AccentGradientBrush}" Foreground="White" FontWeight="Bold" CornerRadius="6" MinHeight="46" Padding="20,10" Click="OnSaveFrameEditorClick" />
+ <TextBlock x:Name="FrameEditorStatusText" VerticalAlignment="Center" Classes="caption" Foreground="{StaticResource AccentOrangeBrush}" TextWrapping="Wrap" />
+ <Button Grid.Column="1" Content="{l:Tr Admin.FrameSave}" Classes="primary" CornerRadius="6" MinHeight="46" Padding="20,10" Click="OnSaveFrameEditorClick" />
  </Grid>
  </StackPanel>
  </ScrollViewer>

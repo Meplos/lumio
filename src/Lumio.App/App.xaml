@@ -5,7 +5,9 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="pack://application:,,,/Themes/Colors.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Themes/Tokens.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Themes/Typography.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Themes/Icons.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Themes/Controls.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
